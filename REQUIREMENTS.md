@@ -1,0 +1,351 @@
+# Context
+
+- I wanna build a game similar to vim-adventures.com.
+- It must be fast and performant (image size, memory consumption).
+- It must be deployable as a static website.
+- The animations must be smooth, and quick to load.
+  - For this if you want to use any library you have to keep performance and everything in mind before deciding on what to install. E.g. if you wanna use TailwindCSS you must make sure the built image and the GH Pages does not end up with a big image size (build an image which is striped down to its bare minimum, also the TailwindCSS must be bundled to reduce the image size even further).
+
+Decision: plain TypeScript, no WebAssembly. See [Rendering, Animation & Performance](#rendering-animation--performance).
+
+## Gameplay
+
+A browser-based puzzle game that teaches you Vim without the steep learning curve. You play as a blinking cursor dropped into a minimalist text world, starting with nothing but the ability to move up, down, left, and right. As you explore, you collect keyboard keys, talk to robot-like characters, and solve grid-based puzzles. Each key you pick up unlocks a new Vim command—`w` to jump words, `d` to delete, `ciw` to change a word—until you're navigating and editing text with the speed and precision of a seasoned Vim user.
+
+Think Zelda meets text editing: every level is a puzzle, every keystroke is a tool, and mastery feels like magic.
+
+### Story
+
+You are the Cursor, the last blinking cursor in the Buffer, a text world that is slowly being overwritten by the Glitch, a corruption that scrambles words, eats lines and freezes everything it touches. The Buffer's inhabitants are small robots called Scribes. They used to keep the world's text in order, but they forgot how to move, edit and repair, because the Glitch stole their keys.
+
+You recover the keys one by one, give them back to the Scribes, and in return the Scribes teach you how to use them. At the end you reach the Core File and restore it.
+
+Tone: warm, a little funny, never condescending. Dialogue is short (two or three lines per NPC) and never blocks play for long.
+
+### Worlds and levels
+
+The game is split into worlds. Each world has its own setting, NPCs and a small story beat, and it introduces one family of Vim commands. A world is made of levels.
+
+| #   | World                | Setting and story beat                                                                 | Commands introduced                                       |
+| --- | -------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 1   | The Empty Line       | You wake up in a blank buffer with no keys. A lost Scribe asks you to find its lantern. | `h` `j` `k` `l`                                           |
+| 2   | Word Woods           | A forest where sentences are bridges. Broken words leave gaps you must jump.            | `w` `b` `e` `ge`, `W` `B` `E`                             |
+| 3   | The Long Cliffs      | Cliffs of very long lines, with ledges you can only reach by jumping along the line.    | `0` `^` `$`, `f` `F` `t` `T`, `;` `,`                      |
+| 4   | The Scrapyard        | Glitch debris blocks the paths. Clear it, and learn that mistakes can be reverted.      | `x`, `dd`, `d{motion}`, `u`, `Ctrl-r`, `.`                |
+| 5   | The Scriptorium      | A library of damaged sentences. The Scribes need typos fixed and words rewritten.       | `i` `a` `I` `A` `o` `O`, `Esc`, `r`, `cw`, `ciw`, `cc`   |
+| 6   | The Archive          | A huge library with endless shelves. Reaching the right page quickly is the whole game. | `gg` `G`, counts, `{` `}`, `%`, `H` `M` `L`, `Ctrl-d` `Ctrl-u`, `/` `?` `n` `N` `*` |
+| 7   | The Copy Forge       | A factory where parts are duplicated and moved around. Selection is the key tool.       | `y` `p` `P`, `yy`, `v` `V`, `Ctrl-v`, text objects (`iw` `aw` `i"` `a(` `it`) |
+| 8   | The Macro Foundry    | Everything is repetitive and the Scribes are exhausted. Automate the work.              | `q` `@` `@@`, marks, registers, `:s`, `:g`                |
+| 9   | The Core File        | Final world. Every room combines everything. The Glitch is waiting at the end.          | All of the above                                          |
+
+Commands are listed in the order they are taught. The exact set per world can change during design, but a world must never require a command from a later world.
+
+#### Level types
+
+Every world follows the same rhythm so players always know what is expected of them.
+
+| Type      | Purpose                                                                                                   |
+| --------- | --------------------------------------------------------------------------------------------------------- |
+| Intro     | An NPC hands over a new key and shows it once. The next room can only be solved with that key.             |
+| Practice  | A safe room with no fail state, many small targets, and the new key as the only efficient way to reach them. |
+| Puzzle    | A grid or text puzzle that needs the new key combined with keys from earlier in the same world.            |
+| Review    | Mixes keys from earlier worlds. See [Repetition and muscle memory](#repetition-and-muscle-memory).          |
+| Gauntlet  | A timed run through many short challenges, scored on speed and keystroke count.                            |
+| Boss      | End of world. A Glitch enemy that can only be beaten with everything from the world, under pressure.       |
+
+A world has roughly 8 to 12 levels, with at least one Review and one Gauntlet before its Boss.
+
+#### Puzzle and challenge kinds
+
+- Reach: get the cursor to a marked cell or character.
+- Clear: delete the Glitch cells (a word, a line, everything up to a character).
+- Repair: turn a broken text into the target text. The target is shown next to it.
+- Move: relocate or duplicate text from one place to another.
+- Gate: a door opens only after a specific command was performed (for example a `dd` on the lock line).
+- Chase: a hazard moves each turn and the player must reach the exit in a limited number of keystrokes.
+
+Puzzles are authored as data, not code (see `levels/` in [Code layout](#code-layout)).
+
+#### Progression
+
+- Levels are played in order. Clearing a level unlocks the next one. Clearing a world's Boss unlocks the next world.
+- Any cleared level can be replayed from a level select screen to improve its stars or time.
+- Each level is identified as `world.level` (for example `2.4`) and shown on a map screen per world, with stars and a lock on levels not yet reachable.
+- Difficulty ramps inside a world (small grids and one new idea first, larger text and combined commands later) and again across worlds (more text, tighter pars, less guidance).
+
+#### Level list
+
+Indicative content, to be refined while authoring. Type is I (Intro), P (Practice), Z (Puzzle), R (Review), G (Gauntlet), B (Boss).
+
+**World 1, The Empty Line**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 1.1   | I    | First Blink       | Move right with `l` to reach the lantern. `h` is handed over next.       |
+| 1.2   | I    | Down the Page     | Gain `j` and `k`. Walk a short corridor with turns.                      |
+| 1.3   | P    | Stepping Stones   | Collect 12 coins scattered in a small room using `hjkl`.                 |
+| 1.4   | Z    | The Lantern Maze  | A simple maze with dead ends.                                            |
+| 1.5   | Z    | Narrow Paths      | Mazes that need counted moves, which seeds the idea of counts (`5l`).    |
+| 1.6   | G    | Blink Run         | Timed coin run, three short rooms.                                       |
+| 1.7   | B    | The First Glitch  | Dodge a slow Glitch cell while reaching the exit.                        |
+
+**World 2, Word Woods**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 2.1   | I    | Broken Bridge     | Get `w`. Cross a bridge made of words, one jump per word.                |
+| 2.2   | I    | The Way Back      | Get `b`. Cross backwards.                                                |
+| 2.3   | P    | Word Hopping      | Touch 15 marked words with `w` and `b`.                                  |
+| 2.4   | I    | Word Ends         | Get `e` and `ge`. Land on the last letter of a word.                     |
+| 2.5   | Z    | Punctuation Thicket | `W` `B` `E` versus `w` `b` `e` in text with symbols.                  |
+| 2.6   | R    | Back to the Clearing | Mixes world 1 and 2: maze with word gaps.                           |
+| 2.7   | G    | Woodland Dash     | Timed run, keystroke-scored.                                             |
+| 2.8   | B    | The Splitter      | A Glitch that cuts sentences apart. Cross before the gaps widen.         |
+
+**World 3, The Long Cliffs**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 3.1   | I    | Edge to Edge      | Get `0`, `$` and `^`. Reach the far end of a long line in one key.       |
+| 3.2   | I    | The Leap          | Get `f` and `F`. Jump to a character on the line.                        |
+| 3.3   | I    | Short Hop         | Get `t` and `T`. Stop just before a character.                           |
+| 3.4   | P    | Ledge Practice    | 12 ledges, each reached by `f`, `t` or `$`.                              |
+| 3.5   | I    | Again and Again   | Get `;` and `,`. Repeat a jump along a row of identical ledges.          |
+| 3.6   | Z    | The Rope Bridge   | Combine `w` and `f` on one line.                                         |
+| 3.7   | R    | Cliffs and Woods  | Review of worlds 1 to 3. Constraint room: `l` is locked.                 |
+| 3.8   | G    | Cliff Run         | Timed.                                                                   |
+| 3.9   | B    | The Fall          | The line collapses as you move. Reach the exit in few keystrokes.        |
+
+**World 4, The Scrapyard**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 4.1   | I    | Loose Scrap       | Get `x`. Remove single-character Glitch cells.                           |
+| 4.2   | I    | Whole Lines       | Get `dd`. Clear whole lines blocking a path.                             |
+| 4.3   | I    | Oops              | Get `u` and `Ctrl-r`. A trap that needs an undo.                         |
+| 4.4   | I    | Delete With Motion | Get `d{motion}` (`dw`, `d$`, `dt,`). Remove exactly what is needed.      |
+| 4.5   | P    | Junk Pile         | 15 pieces of scrap, each best removed with a different delete.           |
+| 4.6   | I    | The Dot           | Get `.`. Repeat the last change across a row of scrap.                   |
+| 4.7   | Z    | Careful Cleanup   | Delete Glitch cells but keep the treasure next to them.                  |
+| 4.8   | R    | Scrap and Cliffs  | Review of worlds 1 to 4.                                                 |
+| 4.9   | G    | Demolition Run    | Timed.                                                                   |
+| 4.10  | B    | The Compactor     | A wall of Glitch advances each turn. Clear it with few keystrokes.       |
+
+**World 5, The Scriptorium**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 5.1   | I    | Writing Mode      | Get `i` and `Esc`. Type a missing word.                                  |
+| 5.2   | I    | Where to Start    | Get `a`, `I`, `A`. Add text at the right spot.                           |
+| 5.3   | I    | New Lines         | Get `o` and `O`. Insert lines above and below.                           |
+| 5.4   | I    | One Letter        | Get `r`. Fix single-character typos.                                     |
+| 5.5   | I    | Rewrite           | Get `cw` and `cc`. Replace words and lines.                              |
+| 5.6   | I    | Inside the Word   | Get `ciw`. Replace a word from anywhere inside it.                       |
+| 5.7   | P    | Proofreading      | Fix 12 damaged sentences, each with a different kind of error.           |
+| 5.8   | Z    | The Torn Letter  | A full paragraph with many mixed errors and a par keystroke count.       |
+| 5.9   | R    | Library Rounds    | Review of worlds 1 to 5.                                                 |
+| 5.10  | G    | Editor's Rush     | Timed.                                                                   |
+| 5.11  | B    | The Overwriter    | A Glitch that rewrites a line every few turns. Restore the target text.  |
+
+**World 6, The Archive**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 6.1   | I    | Top and Bottom    | Get `gg` and `G`.                                                        |
+| 6.2   | I    | Counting Shelves  | Counts: `5j`, `3w`, `10G`, `:42`.                                        |
+| 6.3   | I    | Paragraph Hops    | Get `{` and `}`.                                                         |
+| 6.4   | I    | Matching Pairs    | Get `%`. Jump between brackets.                                          |
+| 6.5   | I    | Screen Tour       | Get `H` `M` `L` and `Ctrl-d` `Ctrl-u`.                                   |
+| 6.6   | I    | Search            | Get `/`, `?`, `n`, `N`, `*`. Find a book by title.                       |
+| 6.7   | P    | Fetch Quest       | 12 books at scattered places in a long document.                         |
+| 6.8   | Z    | The Misfiled Page | Navigate and edit across a long document with few keystrokes.            |
+| 6.9   | R    | Archive Rounds    | Review of worlds 1 to 6.                                                 |
+| 6.10  | G    | Speed Reading     | Timed.                                                                   |
+| 6.11  | B    | The Page Eater    | The Glitch deletes pages from the bottom up. Reach and repair a page in time. |
+
+**World 7, The Copy Forge**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 7.1   | I    | Pick and Place    | Get `yy`, `p`, `P`. Duplicate a part.                                    |
+| 7.2   | I    | Yank a Word       | Get `y{motion}` (`yw`, `y$`).                                            |
+| 7.3   | I    | Cut and Paste     | `dd` and `dw` then `p` to move text.                                     |
+| 7.4   | I    | Select            | Get `v` and `V`. Select then act.                                        |
+| 7.5   | I    | Column Machine    | Get `Ctrl-v`. Edit a column of text.                                     |
+| 7.6   | I    | Inside and Around | Text objects: `iw` `aw` `i"` `a"` `i(` `a(` `it`.                        |
+| 7.7   | P    | Assembly Line     | 12 parts to duplicate and move.                                          |
+| 7.8   | Z    | Reorder the Parts | Rearrange lines into a target order.                                     |
+| 7.9   | R    | Forge Rounds      | Review of worlds 1 to 7.                                                 |
+| 7.10  | G    | Production Run    | Timed.                                                                   |
+| 7.11  | B    | The Duplicator    | A Glitch copies itself. Remove every copy while keeping the original data. |
+
+**World 8, The Macro Foundry**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 8.1   | I    | Record            | Get `q` and `@`. Record a fix and replay it once.                        |
+| 8.2   | I    | Replay            | Get `@@` and counts (`10@a`).                                            |
+| 8.3   | Z    | The Assembly Belt | 20 identical broken lines. Record once and replay.                       |
+| 8.4   | I    | Marks             | Get `m{a-z}` and `'{a-z}`. Jump between workstations.                    |
+| 8.5   | I    | Registers         | Get `"{a-z}y` and `"{a-z}p`. Hold several pieces at once.                |
+| 8.6   | I    | Search and Replace | Get `:s` and `:%s`. Fix a word everywhere.                              |
+| 8.7   | I    | Global            | Get `:g`. Act on every matching line.                                    |
+| 8.8   | P    | Factory Floor     | Mixed repetitive tasks, each with a faster macro or substitution.        |
+| 8.9   | R    | Foundry Rounds    | Review of worlds 1 to 8.                                                 |
+| 8.10  | G    | Overtime          | Timed.                                                                   |
+| 8.11  | B    | The Jammer        | A machine that keeps breaking. Record the fix once, replay it as often as needed. |
+
+**World 9, The Core File**
+
+| Level | Type | Name              | What the player does                                                     |
+| ----- | ---- | ----------------- | ------------------------------------------------------------------------ |
+| 9.1 to 9.5 | Z | Rooms of the Core | Five large rooms, each combining commands from at least four earlier worlds. |
+| 9.6   | R    | Everything Rounds | Full review, sampled by weakest Mastery.                                 |
+| 9.7   | G    | The Long Run      | Longest Gauntlet, mixed from all worlds.                                 |
+| 9.8   | B    | The Glitch        | Final boss, in phases. Each phase tests one world's commands. Restoring the Core File ends the story. |
+
+After the story ends the Practice Dojo and all Gauntlets remain available, and a Daily Challenge (one seeded room per day, same for every player) can be considered later.
+
+### Repetition and muscle memory
+
+The goal is that Vim becomes second nature. Learning a command once is not enough, so repetition is a core mechanic and not an afterthought.
+
+1. **Every key keeps coming back.** After a command is introduced, it appears in every later world, either as a required step or as the most efficient way to solve a room. Later puzzles are designed so that older keys stay on the critical path.
+2. **Practice rooms use volume.** The Practice level for a new key asks for many short repetitions (at least 10) in varied layouts, not one clever puzzle.
+3. **Review levels.** Placed between worlds and after the middle of each world. Each Review samples commands from earlier worlds using the Mastery data described below, favouring the ones the player is weakest at.
+4. **Spaced repetition.** Each command has a Mastery level (0 to 5). It goes up when the player uses the command correctly and efficiently, and it goes down when the command is not used for a while or is used the slow way. The game schedules a short warm-up of due commands at the start of a session, using spaced intervals (for example 1 day, 3 days, 7 days, 14 days). The warm-up is skippable.
+5. **Inefficiency is visible, not punished.** If the player repeats `l` six times where `w` would do, a Scribe comments on it and the level shows the par solution afterwards. Some rooms are built so the slow way is simply too slow (limited keystrokes or a Chase hazard), to push the player toward the better command.
+6. **Constraint rooms.** Occasionally a room disables keys the player is over-relying on (for example `hjkl` locked, forcing `w`, `f`, `}`), so alternatives get practised.
+7. **Remix.** The same skill is presented in fresh layouts. Practice, Review and Gauntlet levels are generated from templates with a seed, so replays are never identical but are still reproducible for tests and bug reports.
+8. **Gauntlets build fluency.** Short, timed, scored on keystrokes and time, replayable for a better score. Personal bests are kept.
+9. **Practice Dojo.** A free-play mode, unlocked after world 1, where the player picks any unlocked commands and drills them in remixed rooms with no story and no fail state. It is also where a player can retry a command whose Mastery has dropped.
+10. **No mouse, no hand-holding in the late game.** Early on, the pressed key is shown in the HUD. From world 4 onwards the hints are opt-in, so players must recall the key instead of reading it.
+
+#### Scoring
+
+- Each level has a par keystroke count. Stars are awarded for completing it (1), under 1.5x par (2), and at par or better (3).
+- The par is recorded as an actual keystroke string that the engine replays in tests, so a par can never be impossible.
+- Stars never block progress. Only a Boss requires finishing the previous levels of its world.
+- Mastery, stars and personal bests are part of the saved game state (see [Technical Details](#technical-details)).
+
+#### Level data and testing
+
+- A level is JSON: grid or text content, goal, allowed keys, par keystrokes, par solution, and the dialogue. A world is a list of level ids.
+- Every level has an integration test that replays its par solution through the engine in Node and asserts the goal is reached in the par number of keystrokes.
+- Every generated level template has a test that runs many seeds and asserts each result is solvable.
+- A level may only require commands that are unlocked at that point in the story. A test checks this against the world table.
+
+## Monetization
+
+- Google Ads.
+- One time subscription to remove all Google Ads.
+
+## License
+
+- No need to protect the Gameplay.
+- Focus on protecting my code while letting me to opensource it and yet I should be able to make money through google ads. But others must not be allowed to sell it as it is.
+- I guess I would need to use "fair code" license.
+
+## Technical Details
+
+- Store the game state (user's progress) in the local storage.
+  - We should store automatically.
+  - User can also have a save button.
+  - User should be able to enter his player name (default: hjkl Enjoyer).
+- Adopt a config as a service.
+- Write unit tests and integration tests.
+- Programming language: JS or TS.
+  - Use pnpm.
+- Adopt similar GitHub workflows we have here: `/home/mjb/projects/Ponos-OS/smart-novel/.github/workflows`.
+  - One pipeline to build and run tests.
+  - Use `@sematic-release` to create new versions.
+  - For GitHub Pages you should use what I did here: `/home/mjb/projects/pdf-to-text/.github/workflows/deploy.yml`.
+- We must have a nice build script in the `package.json` to bundle everything and have a standalone artifact which can be deployed and served as GH Pages.
+
+## Rendering, Animation & Performance
+
+### Platform
+
+- Desktop only. Vim needs a physical keyboard, so touch devices get a "needs a keyboard" screen instead of the game.
+- Must stay smooth on low-end laptops, not just fast machines.
+
+### Stack decisions
+
+| Concern        | Decision                                                  | Why                                                                                                   |
+| -------------- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Language       | TypeScript, no WebAssembly                                | The work is grid and string manipulation. WASM adds a toolchain and JS boundary cost, and Canvas calls go through JS anyway. |
+| Vim engine     | Own small motion/operator engine                          | Real vim-in-WASM ports are multi-MB. Each unlock maps to one motion, which is easy to unit-test.      |
+| World renderer | Canvas 2D, no game engine (no Pixi/Phaser)                | A 2D grid does not need WebGL. Engines add hundreds of KB.                                            |
+| UI (HUD, dialogs, name input, save button) | Plain DOM and a small hand-written CSS file, palette as CSS variables | Accessible, and keeps ad containers outside the canvas. No Tailwind. |
+| UI animation   | CSS transitions / Web Animations API                      | Runs on the compositor, no JS cost.                                                                   |
+| World animation| `@tweenjs/tween.js`                                       | A few KB. The game owns the loop and calls `update(now)`, so idle frames can be skipped.               |
+| Frame animation, particles | Hand-written (frame index from elapsed time, small object pool) | Too small to justify a dependency.                                          |
+
+GSAP was rejected: it is much larger, runs its own animation loop, and is not open source.
+
+### Visuals
+
+- Glyph-first: terrain and text are drawn as glyphs on a grid from a pre-rendered glyph atlas (one per palette colour), never `fillText` per cell per frame.
+- The player cursor is a drawn rectangle (blink and glide), not a sprite.
+- NPCs are glyph compositions. ASCII-authored sprites (strings mapped to palette keys) are allowed for the occasional special character. Every row of a sprite must have the same length, enforced by a unit test.
+- Sprites are packed into a single atlas at build time. The sprite API stays `drawSprite(name, x, y)` so the source format can change later without touching callers.
+
+### Rendering rules
+
+- Fixed timestep for game logic, `requestAnimationFrame` for rendering, with interpolation for movement. The cursor glides between cells instead of snapping.
+- Render on demand: draw only when something changed (input, active tween, particles, blink). An idle game costs about 0% CPU.
+- Two layers: a cached static layer (terrain, text) and a small dynamic layer (cursor, NPCs, particles). Redraw the static layer only when the buffer changes.
+- HiDPI: backing store is CSS size multiplied by `devicePixelRatio`, capped at 2. Sprite scale is an integer and `image-rendering: pixelated` is set so pixel art stays crisp.
+- Pause on `visibilitychange`. Honour `prefers-reduced-motion` by replacing glides and shakes with instant changes.
+- Adaptive quality: when frame time stays over budget, reduce particle counts and ambient effects first.
+
+### Ads
+
+- Ads live in DOM containers outside the canvas and never overlap it.
+- Reserve their space up front to avoid layout shift.
+- Load the ad script after first interaction or when the browser is idle, so it does not delay the first playable frame.
+- Show a consent banner for regions that require it.
+
+### Budgets
+
+Proposed, to be tightened once there is a real build to measure.
+
+- Game JS under 60 KB gzipped, excluding the ad script.
+- First playable in under 1 s on a mid-range laptop over a 4G connection.
+- 60 fps during movement, with no frame over 16 ms in a busy scene.
+- A CI check fails the build when the bundle exceeds its budget (for example `size-limit`).
+
+### Code layout
+
+```
+core/     pure TS: grid, Vim motion engine, level rules (no DOM, tested in Node)
+anim/     tween manager, frame clock, particle pool
+render/   Canvas 2D: static layer, dynamic layer, glyph atlas
+ui/       DOM: HUD, dialog, name input, keyboard-required screen
+levels/   JSON level data served as config
+```
+
+`core/` must not import from `render/`, `anim/` or `ui/`, so unit and integration tests run in Node without a browser.
+
+## Icon & Logo, Color Palette
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#101820"/>
+  <path d="M14 17H50V27H24V37H50V47H14V17Z" fill="#B5F36B"/>
+  <rect x="36" y="37" width="14" height="10" fill="#E9F1E9"/>
+</svg>
+```
+
+| Element            | Color        | Hex       |
+| ------------------ | ------------ | --------- |
+| Main background    | Void         | `#0D1413` |
+| Game board         | Surface      | `#131E1A` |
+| Cards / panels     | Elevated     | `#1B2922` |
+| Player cursor      | Cursor Lime  | `#B5F36B` |
+| Unlocked abilities | Forest       | `#82D9A0` |
+| NPCs / portals     | Mystic Teal  | `#4DB6AC` |
+| Collectibles       | Treasure     | `#E6A85C` |
+| Rare abilities     | Magic        | `#C58AF9` |
+| Enemies / hazards  | Danger       | `#F07878` |
+| Main text          | Primary text | `#E8F0E8` |
