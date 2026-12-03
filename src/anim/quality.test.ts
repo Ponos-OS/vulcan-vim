@@ -7,7 +7,9 @@ function feed(
   ms: number,
   n: number,
 ) {
-  for (let i = 0; i < n; i++) quality.record(ms);
+  for (let i = 0; i < n; i++) {
+    quality.record(ms);
+  }
 }
 
 describe('quality controller', () => {

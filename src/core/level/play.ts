@@ -42,7 +42,9 @@ function enterRoom(
 }
 
 export function play(session: LevelSession, key: Key): LevelPlayResult {
-  if (session.status === 'complete') return { session, events: [] };
+  if (session.status === 'complete') {
+    return { session, events: [] };
+  }
 
   const rule = goalRule(session.level);
   const stepped = step(session.engine, key, session.rules);
@@ -55,15 +57,18 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
   const events: LevelEvent[] = [...stepped.events, ...updated.events];
   const counted = { ...session, keystrokes };
 
-  if (updated.events.some((event) => event.type === 'caught'))
+  if (updated.events.some((event) => event.type === 'caught')) {
     return { session: enterRoom(counted, session.room), events };
+  }
 
   const complete = rule.isComplete(updated.goal, session.layout);
   if (complete && session.room + 1 < session.rooms.length) {
     events.push({ type: 'roomChanged', room: session.room + 1 });
     return { session: enterRoom(counted, session.room + 1), events };
   }
-  if (complete) events.push({ type: 'completed', keystrokes });
+  if (complete) {
+    events.push({ type: 'completed', keystrokes });
+  }
 
   return {
     session: {
@@ -90,7 +95,8 @@ export function hazardsOf(session: LevelSession): readonly Position[] {
 
 function goalRule(level: LevelData) {
   const rule = GOAL_RULES[level.goal.kind];
-  if (!rule)
+  if (!rule) {
     throw new Error(`${level.id}: unknown goal kind "${level.goal.kind}"`);
+  }
   return rule;
 }

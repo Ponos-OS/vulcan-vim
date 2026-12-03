@@ -41,7 +41,9 @@ export function buildAtlas(
   canvas.width = GLYPH_COUNT * cell.width;
   canvas.height = colours.length * cell.height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('2D canvas is not available');
+  if (!ctx) {
+    throw new Error('2D canvas is not available');
+  }
 
   ctx.font = `${fontPx}px ${family}`;
   ctx.textAlign = 'center';

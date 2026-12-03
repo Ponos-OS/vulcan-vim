@@ -6,7 +6,9 @@ const KEY_LABELS: Readonly<Record<string, string>> = {
 };
 
 export function keycapLabel(key: Key | undefined): string {
-  if (key === undefined) return '';
+  if (key === undefined) {
+    return '';
+  }
   return KEY_LABELS[key] ?? key;
 }
 
@@ -29,7 +31,11 @@ export function progressText(
   progress: { done: number; total: number } | undefined,
   room: { number: number; total: number } | undefined,
 ): string {
-  if (progress) return `${progress.done} / ${progress.total} targets`;
-  if (room) return `Room ${room.number} / ${room.total}`;
+  if (progress) {
+    return `${progress.done} / ${progress.total} targets`;
+  }
+  if (room) {
+    return `Room ${room.number} / ${room.total}`;
+  }
   return '';
 }

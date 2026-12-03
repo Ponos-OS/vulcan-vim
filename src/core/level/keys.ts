@@ -14,8 +14,9 @@ export function parseKeys(notation: string): Key[] {
       continue;
     }
     const end = notation.indexOf('>', index);
-    if (end === -1)
+    if (end === -1) {
       throw new Error(`Unclosed "<" at ${index} in "${notation}"`);
+    }
     keys.push(parseSpecialKey(notation.slice(index + 1, end)));
     index = end + 1;
   }
@@ -24,8 +25,12 @@ export function parseKeys(notation: string): Key[] {
 
 function parseSpecialKey(name: string): Key {
   const named = NAMED_KEYS[name];
-  if (named) return named;
+  if (named) {
+    return named;
+  }
   const control = CONTROL_KEY.exec(name);
-  if (control) return `Ctrl-${(control[1] as string).toLowerCase()}`;
+  if (control) {
+    return `Ctrl-${(control[1] as string).toLowerCase()}`;
+  }
   throw new Error(`Unknown key <${name}>`);
 }

@@ -58,7 +58,9 @@ class Walker {
 
   skip(wanted: number, forward: boolean): boolean {
     while (this.cls() === wanted) {
-      if ((forward ? this.inc() : this.dec()) === END) return true;
+      if ((forward ? this.inc() : this.dec()) === END) {
+        return true;
+      }
     }
     return false;
   }
@@ -74,12 +76,20 @@ function forwardWord(context: MotionContext, bigWord: boolean): Position {
     const startClass = w.cls();
     const onLastLine = w.row === context.lines.length - 1;
     const moved = w.inc();
-    if (moved === END || (moved >= 1 && onLastLine)) return w.position;
-    if (startClass !== 0) w.skip(startClass, true);
+    if (moved === END || (moved >= 1 && onLastLine)) {
+      return w.position;
+    }
+    if (startClass !== 0) {
+      w.skip(startClass, true);
+    }
     while (w.cls() === 0) {
-      if (w.onEmptyLine()) break;
+      if (w.onEmptyLine()) {
+        break;
+      }
       const step = w.inc();
-      if (step === END || (step >= 1 && onLastLine)) return w.position;
+      if (step === END || (step >= 1 && onLastLine)) {
+        return w.position;
+      }
     }
   }
   return w.position;
@@ -88,17 +98,25 @@ function forwardWord(context: MotionContext, bigWord: boolean): Position {
 function backwardWord(context: MotionContext, bigWord: boolean): Position {
   const w = walk(context, bigWord);
   for (let remaining = context.count; remaining > 0; remaining--) {
-    if (w.dec() === END) return w.position;
+    if (w.dec() === END) {
+      return w.position;
+    }
     let finished = false;
     while (w.cls() === 0) {
       if (w.onEmptyLine()) {
         finished = true;
         break;
       }
-      if (w.dec() === END) return w.position;
+      if (w.dec() === END) {
+        return w.position;
+      }
     }
-    if (finished) continue;
-    if (w.skip(w.cls(), false)) return w.position;
+    if (finished) {
+      continue;
+    }
+    if (w.skip(w.cls(), false)) {
+      return w.position;
+    }
     w.inc();
   }
   return w.position;
@@ -108,14 +126,22 @@ function endOfWord(context: MotionContext, bigWord: boolean): Position {
   const w = walk(context, bigWord);
   for (let remaining = context.count; remaining > 0; remaining--) {
     const startClass = w.cls();
-    if (w.inc() === END) return w.position;
+    if (w.inc() === END) {
+      return w.position;
+    }
     if (w.cls() === startClass && startClass !== 0) {
-      if (w.skip(startClass, true)) return w.position;
+      if (w.skip(startClass, true)) {
+        return w.position;
+      }
     } else {
       while (w.cls() === 0) {
-        if (w.inc() === END) return w.position;
+        if (w.inc() === END) {
+          return w.position;
+        }
       }
-      if (w.skip(w.cls(), true)) return w.position;
+      if (w.skip(w.cls(), true)) {
+        return w.position;
+      }
     }
     w.dec();
   }
@@ -126,15 +152,23 @@ function backwardEndOfWord(context: MotionContext, bigWord: boolean): Position {
   const w = walk(context, bigWord);
   for (let remaining = context.count; remaining > 0; remaining--) {
     const startClass = w.cls();
-    if (w.dec() === END) return w.position;
+    if (w.dec() === END) {
+      return w.position;
+    }
     if (startClass !== 0) {
       while (w.cls() === startClass) {
-        if (w.dec() === END) return w.position;
+        if (w.dec() === END) {
+          return w.position;
+        }
       }
     }
     while (w.cls() === 0) {
-      if (w.onEmptyLine()) break;
-      if (w.dec() === END) return w.position;
+      if (w.onEmptyLine()) {
+        break;
+      }
+      if (w.dec() === END) {
+        return w.position;
+      }
     }
   }
   return w.position;

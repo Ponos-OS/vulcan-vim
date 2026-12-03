@@ -34,7 +34,9 @@ export const lineEnd: Motion = {
   run: ({ lines, cursor, count }) => {
     const row = Math.min(cursor.row + count - 1, lines.length - 1);
     const reachable = count === 1 || cursor.row < lines.length - 1;
-    if (!reachable) return cursor;
+    if (!reachable) {
+      return cursor;
+    }
     return { row, col: lastCol(lines, row) };
   },
 };

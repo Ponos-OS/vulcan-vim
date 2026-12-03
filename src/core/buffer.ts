@@ -29,7 +29,11 @@ export function charClass(
   char: string | undefined,
   bigWord: boolean,
 ): 0 | 1 | 2 {
-  if (char === undefined || char === ' ' || char === '\t') return 0;
-  if (bigWord) return 1;
+  if (char === undefined || char === ' ' || char === '\t') {
+    return 0;
+  }
+  if (bigWord) {
+    return 1;
+  }
   return WORD_CHAR.test(char) ? 2 : 1;
 }

@@ -15,11 +15,17 @@ export function createQualityController(
 
   return {
     record(frameMs) {
-      if (degraded) return;
+      if (degraded) {
+        return;
+      }
       samples.push(frameMs);
-      if (samples.length < windowSize) return;
+      if (samples.length < windowSize) {
+        return;
+      }
       const average = samples.reduce((sum, ms) => sum + ms, 0) / samples.length;
-      if (average > budgetMs) degraded = true;
+      if (average > budgetMs) {
+        degraded = true;
+      }
       samples.shift();
     },
     get embersEnabled() {

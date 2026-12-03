@@ -35,7 +35,9 @@ export function fitFontPx(
     const fits =
       room.cols * cell.width <= area.width * fill &&
       room.rows * cell.height <= area.height * fill;
-    if (fits) return fontPx;
+    if (fits) {
+      return fontPx;
+    }
   }
   return min;
 }

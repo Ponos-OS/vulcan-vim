@@ -19,8 +19,12 @@ export function findInLine(
   for (let remaining = count; remaining > 0; remaining--) {
     for (;;) {
       col += direction;
-      if (col < 0 || col >= line.length) return undefined;
-      if (line[col] === char && stop) break;
+      if (col < 0 || col >= line.length) {
+        return undefined;
+      }
+      if (line[col] === char && stop) {
+        break;
+      }
       stop = true;
     }
   }

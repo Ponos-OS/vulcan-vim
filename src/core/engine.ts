@@ -44,16 +44,30 @@ export function createState(
 }
 
 export function step(state: EngineState, key: Key, rules: Rules): StepResult {
-  if (key === 'Esc') return { state: clearPending(state), events: [] };
+  if (key === 'Esc') {
+    return { state: clearPending(state), events: [] };
+  }
 
   const { awaiting } = state.pending;
-  if (awaiting === 'g') return runMotionCommand(state, `g${key}`, rules);
-  if (awaiting) return runFind(state, awaiting, key);
+  if (awaiting === 'g') {
+    return runMotionCommand(state, `g${key}`, rules);
+  }
+  if (awaiting) {
+    return runFind(state, awaiting, key);
+  }
 
-  if (isCountDigit(key, state)) return addCountDigit(state, key, rules);
-  if (key === 'g') return awaitKey(state, 'g');
-  if (isFindCommand(key)) return startFind(state, key, rules);
-  if (isRepeatFind(key)) return runRepeatFind(state, key, rules);
+  if (isCountDigit(key, state)) {
+    return addCountDigit(state, key, rules);
+  }
+  if (key === 'g') {
+    return awaitKey(state, 'g');
+  }
+  if (isFindCommand(key)) {
+    return startFind(state, key, rules);
+  }
+  if (isRepeatFind(key)) {
+    return runRepeatFind(state, key, rules);
+  }
   return runMotionCommand(state, key, rules);
 }
 
@@ -73,7 +87,9 @@ function reject(state: EngineState, event: EngineEvent): StepResult {
 }
 
 function isCountDigit(key: Key, state: EngineState): boolean {
-  if ((COUNT_DIGITS as readonly string[]).includes(key)) return true;
+  if ((COUNT_DIGITS as readonly string[]).includes(key)) {
+    return true;
+  }
   return key === '0' && state.pending.count !== undefined;
 }
 
@@ -86,8 +102,9 @@ function isRepeatFind(key: Key): key is ';' | ',' {
 }
 
 function addCountDigit(state: EngineState, key: Key, rules: Rules): StepResult {
-  if (!rules.allowedKeys.has(key))
+  if (!rules.allowedKeys.has(key)) {
     return reject(state, { type: 'locked', key });
+  }
   const count = Math.min(
     (state.pending.count ?? 0) * 10 + Number(key),
     MAX_COUNT,
@@ -103,13 +120,16 @@ function startFind(
   key: FindKind,
   rules: Rules,
 ): StepResult {
-  if (!rules.allowedKeys.has(key))
+  if (!rules.allowedKeys.has(key)) {
     return reject(state, { type: 'locked', key });
+  }
   return awaitKey(state, key);
 }
 
 function runFind(state: EngineState, kind: FindKind, char: Key): StepResult {
-  if (char.length !== 1) return reject(state, { type: 'invalid', key: char });
+  if (char.length !== 1) {
+    return reject(state, { type: 'invalid', key: char });
+  }
   const search: FindSearch = { kind, char };
   const count = state.pending.count ?? 1;
   const line = state.lines[state.cursor.row] ?? '';
@@ -122,10 +142,13 @@ function runRepeatFind(
   key: ';' | ',',
   rules: Rules,
 ): StepResult {
-  if (!rules.allowedKeys.has(key))
+  if (!rules.allowedKeys.has(key)) {
     return reject(state, { type: 'locked', key });
+  }
   const { lastFind } = state;
-  if (!lastFind) return reject(state, { type: 'invalid', key });
+  if (!lastFind) {
+    return reject(state, { type: 'invalid', key });
+  }
   const search: FindSearch =
     key === ';'
       ? lastFind
@@ -151,9 +174,12 @@ function runMotionCommand(
   rules: Rules,
 ): StepResult {
   const motion = MOTIONS[command];
-  if (!motion) return reject(state, { type: 'invalid', key: command });
-  if (!rules.allowedKeys.has(command))
+  if (!motion) {
+    return reject(state, { type: 'invalid', key: command });
+  }
+  if (!rules.allowedKeys.has(command)) {
     return reject(state, { type: 'locked', key: command });
+  }
   return applyTarget(state, motion);
 }
 
@@ -172,8 +198,12 @@ function applyTarget(state: EngineState, motion: Motion): StepResult {
 
   const events: EngineEvent[] = [];
   const moved = reached.row !== cursor.row || reached.col !== cursor.col;
-  if (moved) events.push({ type: 'moved', from: cursor, to: reached });
-  if (!moved || hitWall) events.push({ type: 'bumped', at: reached });
+  if (moved) {
+    events.push({ type: 'moved', from: cursor, to: reached });
+  }
+  if (!moved || hitWall) {
+    events.push({ type: 'bumped', at: reached });
+  }
 
   const nextWantedCol = nextWanted(motion, wantedCol, reached);
   return {
@@ -187,7 +217,9 @@ function nextWanted(
   wantedCol: number,
   reached: Position,
 ): number {
-  if (motion.vertical) return wantedCol;
+  if (motion.vertical) {
+    return wantedCol;
+  }
   return motion.toLineEnd ? Number.POSITIVE_INFINITY : reached.col;
 }
 
@@ -196,7 +228,9 @@ function stopAtBlocked(
   target: Position,
   vertical: boolean,
 ): { reached: Position; hitWall: boolean } {
-  if (state.blocked.size === 0) return { reached: target, hitWall: false };
+  if (state.blocked.size === 0) {
+    return { reached: target, hitWall: false };
+  }
   const path = vertical
     ? verticalPath(state, target)
     : readingPath(state, target);
@@ -222,7 +256,9 @@ function verticalPath(state: EngineState, target: Position): Position[] {
       row,
       col: Math.min(state.wantedCol, lastCol(state.lines, row)),
     });
-    if (row === target.row) break;
+    if (row === target.row) {
+      break;
+    }
   }
   return cells;
 }

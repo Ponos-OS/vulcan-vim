@@ -160,15 +160,20 @@ export function createGame(deps: GameDeps): Game {
   }
 
   function elapsed(): number | undefined {
-    if (!session.level.timed) return undefined;
-    if (startedAt === undefined) return 0;
+    if (!session.level.timed) {
+      return undefined;
+    }
+    if (startedAt === undefined) {
+      return 0;
+    }
     return (finishedAt ?? deps.now()) - startedAt;
   }
 
   function npcAt(cursor: Position): Npc | undefined {
     for (const [letter, at] of session.layout.npcs) {
-      if (at.row === cursor.row && at.col === cursor.col)
+      if (at.row === cursor.row && at.col === cursor.col) {
         return session.level.legend?.[letter];
+      }
     }
     return undefined;
   }
@@ -183,7 +188,9 @@ export function createGame(deps: GameDeps): Game {
       return;
     }
     deps.later(() => {
-      if (epoch === completedEpoch) begin(levelIndex + 1);
+      if (epoch === completedEpoch) {
+        begin(levelIndex + 1);
+      }
     }, NEXT_LEVEL_DELAY_MS);
   }
 
@@ -226,7 +233,9 @@ export function createGame(deps: GameDeps): Game {
     },
     goTo(levelId) {
       const index = levels.findIndex((level) => level.id === levelId);
-      if (index >= 0) begin(index);
+      if (index >= 0) {
+        begin(index);
+      }
     },
     allows: (key) => session.rules.allowedKeys.has(key),
     handleKey(key, now) {
@@ -237,7 +246,9 @@ export function createGame(deps: GameDeps): Game {
         deps.wake();
         return;
       }
-      if (session.level.timed && startedAt === undefined) startedAt = now;
+      if (session.level.timed && startedAt === undefined) {
+        startedAt = now;
+      }
       const result = play(session, key);
       session = result.session;
       caught = false;

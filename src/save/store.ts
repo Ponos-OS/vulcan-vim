@@ -22,7 +22,9 @@ export function createSaveStore(storage: StorageLike | undefined): SaveStore {
       }
     },
     write(save) {
-      if (!storage) return false;
+      if (!storage) {
+        return false;
+      }
       try {
         storage.setItem(STORAGE_KEY, JSON.stringify(save));
         return true;

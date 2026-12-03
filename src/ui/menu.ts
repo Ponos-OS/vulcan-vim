@@ -38,8 +38,12 @@ export function nextFocusIndex(
   count: number,
   delta: 1 | -1,
 ): number {
-  if (count === 0) return -1;
-  if (current < 0) return delta === 1 ? 0 : count - 1;
+  if (count === 0) {
+    return -1;
+  }
+  if (current < 0) {
+    return delta === 1 ? 0 : count - 1;
+  }
   return Math.min(Math.max(current + delta, 0), count - 1);
 }
 
@@ -55,13 +59,17 @@ export function createMenu(handlers: MenuHandlers): Menu {
   }
 
   element.addEventListener('click', (event) => {
-    if (event.target === element) handlers.onClose();
+    if (event.target === element) {
+      handlers.onClose();
+    }
   });
 
   element.addEventListener('keydown', (event) => {
     const delta =
       event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
-    if (delta === 0) return;
+    if (delta === 0) {
+      return;
+    }
     event.preventDefault();
     const items = focusables();
     const at = items.indexOf(document.activeElement as HTMLElement);
@@ -107,7 +115,9 @@ export function createMenu(handlers: MenuHandlers): Menu {
     input.value = model.playerName;
     input.addEventListener('change', () => handlers.onRename(input.value));
     input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') input.blur();
+      if (event.key === 'Enter') {
+        input.blur();
+      }
     });
     label.append(input);
 

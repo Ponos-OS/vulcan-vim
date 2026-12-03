@@ -12,8 +12,9 @@ function sameCell(a: Position, b: Position): boolean {
 
 export const sequence = defineGoalRule<SequenceState>({
   validate: (layout, { targets }) => {
-    if (!targets || targets.length === 0)
+    if (!targets || targets.length === 0) {
       return ['sequence needs a non-empty "targets" list'];
+    }
     const walls = new Set(layout.walls.map(({ row, col }) => `${row},${col}`));
     const problems: string[] = [];
     targets.forEach(([row, col], index) => {
@@ -22,20 +23,22 @@ export const sequence = defineGoalRule<SequenceState>({
         !Number.isInteger(col) ||
         row < 0 ||
         col < 0
-      )
+      ) {
         problems.push(`target ${index + 1} is not a valid cell`);
-      else if (walls.has(`${row},${col}`))
+      } else if (walls.has(`${row},${col}`)) {
         problems.push(`target ${index + 1} is on a wall`);
+      }
       const before = targets[index - 1];
       const previous = before
         ? { row: before[0], col: before[1] }
         : layout.start;
-      if (sameCell(previous, { row, col }))
+      if (sameCell(previous, { row, col })) {
         problems.push(
           index === 0
             ? 'target 1 is on the start'
             : `targets ${index} and ${index + 1} are the same cell`,
         );
+      }
     });
     return problems;
   },
@@ -45,7 +48,9 @@ export const sequence = defineGoalRule<SequenceState>({
   }),
   update: (goal, { cursor }) => {
     const current = goal.targets[goal.index];
-    if (!current || !sameCell(current, cursor)) return { goal, events: [] };
+    if (!current || !sameCell(current, cursor)) {
+      return { goal, events: [] };
+    }
     return {
       goal: { ...goal, index: goal.index + 1 },
       events: [{ type: 'targetReached', at: current }],

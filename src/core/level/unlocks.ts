@@ -8,6 +8,8 @@ export function allowedKeys(
   const unlocked = new Set(
     orderedLevels.slice(0, index + 1).flatMap((level) => level.introduces),
   );
-  for (const key of orderedLevels[index]?.lock ?? []) unlocked.delete(key);
+  for (const key of orderedLevels[index]?.lock ?? []) {
+    unlocked.delete(key);
+  }
   return unlocked;
 }

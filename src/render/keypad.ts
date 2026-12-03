@@ -18,7 +18,9 @@ export function keypadCells(
 ): KeypadCell[] {
   return introduced.flatMap((key) => {
     const offset = OFFSETS[key];
-    if (!offset) return [];
+    if (!offset) {
+      return [];
+    }
     const row = start.row + offset.row;
     const col = start.col + offset.col;
     const inside = row >= 0 && row < size.rows && col >= 0 && col < size.cols;

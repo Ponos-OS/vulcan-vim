@@ -90,15 +90,21 @@ export function createRenderer(options: {
     | undefined;
 
   function atlasFor(fontPx: number, cell: CellSize): HTMLCanvasElement {
-    if (atlasCache?.fontPx === fontPx && atlasCache.surface === palette.surface)
+    if (
+      atlasCache?.fontPx === fontPx &&
+      atlasCache.surface === palette.surface
+    ) {
       return atlasCache.atlas;
+    }
     const atlas = buildAtlas(cell, fontPx, FONT_FAMILY, colours);
     atlasCache = { fontPx, surface: palette.surface, atlas };
     return atlas;
   }
 
   function prepare(): void {
-    if (!room || !stage) return;
+    if (!room || !stage) {
+      return;
+    }
     const width = backingSize(stage.width, stage.ratio);
     const height = backingSize(stage.height, stage.ratio);
     canvas.width = width;
@@ -199,7 +205,9 @@ export function createRenderer(options: {
 
     current.text.forEach((line, row) => {
       [...line].forEach((char, col) => {
-        if (char === ' ') return;
+        if (char === ' ') {
+          return;
+        }
         glyph(
           target,
           g,
@@ -254,7 +262,9 @@ export function createRenderer(options: {
   }
 
   function draw(frame: SceneFrame): void {
-    if (!room || !geometry) return;
+    if (!room || !geometry) {
+      return;
+    }
     const g = geometry;
     const { layout, text } = room;
     ctx.drawImage(g.background, 0, 0);
@@ -264,12 +274,16 @@ export function createRenderer(options: {
       g.originY + row * g.cell.height,
     ];
 
-    if (layout.goal) mark(g, 'magic', '*', layout.goal, text);
+    if (layout.goal) {
+      mark(g, 'magic', '*', layout.goal, text);
+    }
     for (const target of frame.targets) {
       mark(g, 'magic', '*', { row: target.y, col: target.x }, text);
     }
     for (const coin of layout.coins) {
-      if (frame.collected.has(cellKey(coin.row, coin.col))) continue;
+      if (frame.collected.has(cellKey(coin.row, coin.col))) {
+        continue;
+      }
       mark(g, 'treasure', 'o', coin, text);
     }
     for (const [letter, npc] of layout.npcs) {
@@ -336,19 +350,25 @@ export function createRenderer(options: {
     const hasGlyph = under !== undefined && under !== ' ';
 
     if (!frame.cursorVisible) {
-      if (hasGlyph) glyph(ctx, g, 'text', under, x, y);
+      if (hasGlyph) {
+        glyph(ctx, g, 'text', under, x, y);
+      }
       return;
     }
     ctx.fillStyle = palette.cursor;
     ctx.fillRect(Math.round(x), Math.round(y), g.cell.width, g.cell.height);
-    if (hasGlyph) glyph(ctx, g, 'surface', under, x, y);
+    if (hasGlyph) {
+      glyph(ctx, g, 'surface', under, x, y);
+    }
   }
 
   function drawEmbers(embers: readonly Particle[], g: Geometry): void {
     ctx.fillStyle = backdrop.embers;
     const unit = stage?.ratio ?? 1;
     for (const ember of embers) {
-      if (!ember.active) continue;
+      if (!ember.active) {
+        continue;
+      }
       ctx.globalAlpha = Math.min(ember.life / 1500, 1) * 0.8;
       ctx.fillRect(
         ember.x * g.width,
@@ -378,6 +398,8 @@ export function createRenderer(options: {
 
 function context(target: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = target.getContext('2d');
-  if (!ctx) throw new Error('2D canvas is not available');
+  if (!ctx) {
+    throw new Error('2D canvas is not available');
+  }
   return ctx;
 }

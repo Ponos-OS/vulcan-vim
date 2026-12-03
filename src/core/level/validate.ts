@@ -33,9 +33,12 @@ function validateId({ id }: LevelData): string[] {
 
 function validateRoom(level: LevelData, { text, markers }: Room): string[] {
   const problems: string[] = [];
-  if (text.length === 0) problems.push('text is empty');
-  if (text.length !== markers.length)
+  if (text.length === 0) {
+    problems.push('text is empty');
+  }
+  if (text.length !== markers.length) {
     problems.push('text and markers have different row counts');
+  }
   text.forEach((line, row) => {
     if (markers[row] !== undefined && markers[row]?.length !== line.length) {
       problems.push(`row ${row} of text and markers differ in length`);
@@ -46,13 +49,19 @@ function validateRoom(level: LevelData, { text, markers }: Room): string[] {
   const unknown = new Set(
     chars.filter((c) => !KNOWN_MARKERS.has(c) && !isNpcMarker(c)),
   );
-  for (const char of unknown) problems.push(`unknown marker "${char}"`);
+  for (const char of unknown) {
+    problems.push(`unknown marker "${char}"`);
+  }
 
   const starts = chars.filter((c) => c === MARKER.start).length;
-  if (starts !== 1) problems.push(`needs exactly one "@", found ${starts}`);
+  if (starts !== 1) {
+    problems.push(`needs exactly one "@", found ${starts}`);
+  }
 
   const rule = GOAL_RULES[level.goal.kind];
-  if (!rule) return [...problems, `unknown goal kind "${level.goal.kind}"`];
+  if (!rule) {
+    return [...problems, `unknown goal kind "${level.goal.kind}"`];
+  }
   return [...problems, ...rule.validate(parseLayout({ markers }), level.goal)];
 }
 
@@ -64,11 +73,15 @@ function validateLegend(level: LevelData, rooms: readonly Room[]): string[] {
       .flatMap((room) => room.markers.flatMap((line) => [...line]))
       .filter(isNpcMarker),
   );
-  for (const letter of used)
-    if (!legend[letter]) problems.push(`NPC "${letter}" has no legend`);
+  for (const letter of used) {
+    if (!legend[letter]) {
+      problems.push(`NPC "${letter}" has no legend`);
+    }
+  }
   for (const letter of Object.keys(legend)) {
-    if (!used.has(letter))
+    if (!used.has(letter)) {
       problems.push(`legend "${letter}" is not on the map`);
+    }
   }
   return problems;
 }

@@ -18,13 +18,17 @@ function fakeScheduler() {
     timers,
     runFrame(now = 0) {
       const [id, callback] = [...frames][0] ?? [];
-      if (id === undefined || !callback) throw new Error('no frame pending');
+      if (id === undefined || !callback) {
+        throw new Error('no frame pending');
+      }
       frames.delete(id);
       callback(now);
     },
     fireTimer() {
       const [id, callback] = [...timers][0] ?? [];
-      if (id === undefined || !callback) throw new Error('no timer pending');
+      if (id === undefined || !callback) {
+        throw new Error('no timer pending');
+      }
       timers.delete(id);
       callback();
     },

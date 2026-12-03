@@ -25,13 +25,17 @@ export function createLoop(
   let paused = false;
 
   function cancelTimer(): void {
-    if (timerId === undefined) return;
+    if (timerId === undefined) {
+      return;
+    }
     scheduler.clearTimer(timerId);
     timerId = undefined;
   }
 
   function request(): void {
-    if (paused || frameId !== undefined) return;
+    if (paused || frameId !== undefined) {
+      return;
+    }
     cancelTimer();
     frameId = scheduler.requestFrame(run);
   }
@@ -39,8 +43,12 @@ export function createLoop(
   function run(now: number): void {
     frameId = undefined;
     const result = frame(now);
-    if (result.animating) return request();
-    if (result.wakeInMs === undefined) return;
+    if (result.animating) {
+      return request();
+    }
+    if (result.wakeInMs === undefined) {
+      return;
+    }
     timerId = scheduler.setTimer(() => {
       timerId = undefined;
       request();
@@ -52,7 +60,9 @@ export function createLoop(
     pause() {
       paused = true;
       cancelTimer();
-      if (frameId === undefined) return;
+      if (frameId === undefined) {
+        return;
+      }
       scheduler.cancelFrame(frameId);
       frameId = undefined;
     },

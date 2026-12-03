@@ -33,13 +33,17 @@ export function createParticlePool(capacity: number): ParticlePool {
     particles,
     spawn(init) {
       const slot = particles.find((particle) => !particle.active);
-      if (!slot) return false;
+      if (!slot) {
+        return false;
+      }
       Object.assign(slot, init, { active: true, maxLife: init.life });
       return true;
     },
     update(dtMs) {
       for (const particle of particles) {
-        if (!particle.active) continue;
+        if (!particle.active) {
+          continue;
+        }
         particle.life -= dtMs;
         if (particle.life <= 0) {
           particle.active = false;
@@ -50,7 +54,9 @@ export function createParticlePool(capacity: number): ParticlePool {
       }
     },
     clear() {
-      for (const particle of particles) particle.active = false;
+      for (const particle of particles) {
+        particle.active = false;
+      }
     },
     activeCount() {
       return particles.filter((particle) => particle.active).length;

@@ -24,14 +24,19 @@ export const chase = defineGoalRule<ChaseState>({
   update: (goal, { layout, cursor }) => {
     const reached =
       layout.goal?.row === cursor.row && layout.goal.col === cursor.col;
-    if (reached) return { goal: { ...goal, reached }, events: [] };
+    if (reached) {
+      return { goal: { ...goal, reached }, events: [] };
+    }
 
     const caught: LevelEvent[] = [{ type: 'caught' }];
-    if (sameCell(goal.glitch, cursor)) return { goal, events: caught };
+    if (sameCell(goal.glitch, cursor)) {
+      return { goal, events: caught };
+    }
 
     const turns = goal.turns + 1;
-    if (turns % GLITCH_STEP_EVERY !== 0)
+    if (turns % GLITCH_STEP_EVERY !== 0) {
       return { goal: { ...goal, turns }, events: [] };
+    }
 
     const glitch = stepToward(goal.glitch, cursor, layout.walls);
     const next = { ...goal, glitch, turns };

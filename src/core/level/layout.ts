@@ -35,12 +35,19 @@ export function parseLayout({
   markers.forEach((line, row) => {
     [...line].forEach((char, col) => {
       const at = { row, col };
-      if (char === MARKER.wall) walls.push(at);
-      else if (char === MARKER.coin) coins.push(at);
-      else if (char === MARKER.start) start = at;
-      else if (char === MARKER.goal) goal = at;
-      else if (char === MARKER.glitch) glitch = at;
-      else if (isNpcMarker(char)) npcs.set(char, at);
+      if (char === MARKER.wall) {
+        walls.push(at);
+      } else if (char === MARKER.coin) {
+        coins.push(at);
+      } else if (char === MARKER.start) {
+        start = at;
+      } else if (char === MARKER.goal) {
+        goal = at;
+      } else if (char === MARKER.glitch) {
+        glitch = at;
+      } else if (isNpcMarker(char)) {
+        npcs.set(char, at);
+      }
     });
   });
 

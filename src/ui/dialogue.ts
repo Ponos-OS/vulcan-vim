@@ -17,7 +17,9 @@ export function createDialogue(): Dialogue {
     element,
     show(npc, playerName) {
       element.hidden = npc === undefined;
-      if (!npc) return;
+      if (!npc) {
+        return;
+      }
       const name = document.createElement('strong');
       name.textContent = npc.name;
       const lines = npc.lines.map((line) => {

@@ -61,15 +61,21 @@ export function createAnimator(options: { reducedMotion: boolean }): Animator {
         cursor.y = cell.y;
         return;
       }
-      if (glide) group.remove(glide);
+      if (glide) {
+        group.remove(glide);
+      }
       glide = new Tween(cursor, group)
         .to({ x: cell.x, y: cell.y }, GLIDE_MS)
         .easing(Easing.Cubic.Out)
         .start(now);
     },
     bump(direction, now) {
-      if (options.reducedMotion) return;
-      if (bump) group.remove(bump);
+      if (options.reducedMotion) {
+        return;
+      }
+      if (bump) {
+        group.remove(bump);
+      }
       bumpState.dx = direction.x;
       bumpState.dy = direction.y;
       bumpState.progress = 0;
@@ -78,7 +84,9 @@ export function createAnimator(options: { reducedMotion: boolean }): Animator {
         .start(now);
     },
     pop(cell, now) {
-      if (options.reducedMotion) return;
+      if (options.reducedMotion) {
+        return;
+      }
       const ring: Pop = { col: cell.x, row: cell.y, progress: 0 };
       pops = [...pops, ring];
       new Tween(ring, group)

@@ -67,7 +67,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
   });
   const menu = createMenu({
     onSelect: (levelId) => {
-      if (!isUnlocked(levelIds, save, levelId)) return;
+      if (!isUnlocked(levelIds, save, levelId)) {
+        return;
+      }
       closeMenu();
       game?.goTo(levelId);
     },
@@ -127,9 +129,15 @@ export async function startApp(root: HTMLElement): Promise<void> {
   }
 
   function notice(view: GameView): string {
-    if (unsaved) return 'Unsaved: storage unavailable';
-    if (savedNotice) return 'Saved';
-    if (view.caught) return 'Caught! Back to the start of the room';
+    if (unsaved) {
+      return 'Unsaved: storage unavailable';
+    }
+    if (savedNotice) {
+      return 'Saved';
+    }
+    if (view.caught) {
+      return 'Caught! Back to the start of the room';
+    }
     return view.status === 'finished' ? 'More levels soon' : '';
   }
 
@@ -144,7 +152,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
   }
 
   function refresh(): void {
-    if (!game) return;
+    if (!game) {
+      return;
+    }
     const view = game.view;
     hud.update({
       levelId: view.levelId,
@@ -163,7 +173,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
   }
 
   function openMenu(): void {
-    if (!game) return;
+    if (!game) {
+      return;
+    }
     const current = game.view.levelId;
     menu.open({
       playerName: save.name,
@@ -201,10 +213,14 @@ export async function startApp(root: HTMLElement): Promise<void> {
     lastFrameAt = now;
 
     const current = game;
-    if (!current) return { animating: false };
+    if (!current) {
+      return { animating: false };
+    }
 
     const animating = animator.update(now);
-    if (animating && wasAnimating) quality.record(delta);
+    if (animating && wasAnimating) {
+      quality.record(delta);
+    }
     wasAnimating = animating;
 
     embers.step(delta, !reducedMotion && quality.embersEnabled);
@@ -219,10 +235,15 @@ export async function startApp(root: HTMLElement): Promise<void> {
       embers: embers.particles,
     });
 
-    if (animating) return { animating: true };
-    if (embers.isActive())
+    if (animating) {
+      return { animating: true };
+    }
+    if (embers.isActive()) {
       return { animating: false, wakeInMs: EMBER_FRAME_MS };
-    if (reducedMotion) return { animating: false };
+    }
+    if (reducedMotion) {
+      return { animating: false };
+    }
     return {
       animating: false,
       wakeInMs: msToNextBlinkEdge(now, current.lastInputAt) + 1,
@@ -280,17 +301,27 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const route = routeKey(event, menu.isOpen);
     if (route === 'toggle-menu' || route === 'close-menu') {
       event.preventDefault();
-      if (route === 'toggle-menu' && !menu.isOpen) openMenu();
-      else closeMenu();
+      if (route === 'toggle-menu' && !menu.isOpen) {
+        openMenu();
+      } else {
+        closeMenu();
+      }
       return;
     }
-    if (route === 'menu') return;
+    if (route === 'menu') {
+      return;
+    }
     const key = toKey(event);
-    if (key === undefined) return;
+    if (key === undefined) {
+      return;
+    }
     const current = game;
-    if (!current) return;
-    if (shouldPreventDefault(event, key, current.allows))
+    if (!current) {
+      return;
+    }
+    if (shouldPreventDefault(event, key, current.allows)) {
       event.preventDefault();
+    }
     current.handleKey(key, performance.now());
   });
 
@@ -304,8 +335,11 @@ export async function startApp(root: HTMLElement): Promise<void> {
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) loop.pause();
-    else loop.resume();
+    if (document.hidden) {
+      loop.pause();
+    } else {
+      loop.resume();
+    }
   });
 
   loop.request();

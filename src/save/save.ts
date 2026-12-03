@@ -59,8 +59,12 @@ function fastest(
   previous: number | undefined,
   current: number | undefined,
 ): number | undefined {
-  if (previous === undefined) return current;
-  if (current === undefined) return previous;
+  if (previous === undefined) {
+    return current;
+  }
+  if (current === undefined) {
+    return previous;
+  }
   return Math.min(previous, current);
 }
 
@@ -70,27 +74,41 @@ export function isUnlocked(
   levelId: string,
 ): boolean {
   const index = orderedIds.indexOf(levelId);
-  if (index < 0) return false;
-  if (index === 0) return true;
+  if (index < 0) {
+    return false;
+  }
+  if (index === 0) {
+    return true;
+  }
   return (orderedIds[index - 1] as string) in save.levels;
 }
 
 export function parseSave(raw: string | null): SaveData | undefined {
-  if (raw === null) return undefined;
+  if (raw === null) {
+    return undefined;
+  }
   let value: unknown;
   try {
     value = JSON.parse(raw);
   } catch {
     return undefined;
   }
-  if (!isRecord(value) || value.version !== SAVE_VERSION) return undefined;
+  if (!isRecord(value) || value.version !== SAVE_VERSION) {
+    return undefined;
+  }
   const { name, current, levels } = value;
-  if (typeof name !== 'string' || typeof current !== 'string') return undefined;
-  if (!isRecord(levels)) return undefined;
+  if (typeof name !== 'string' || typeof current !== 'string') {
+    return undefined;
+  }
+  if (!isRecord(levels)) {
+    return undefined;
+  }
 
   const cleaned: Record<string, LevelRecord> = {};
   for (const [id, record] of Object.entries(levels)) {
-    if (!isLevelRecord(record)) return undefined;
+    if (!isLevelRecord(record)) {
+      return undefined;
+    }
     cleaned[id] = {
       stars: record.stars,
       best: record.best,
@@ -110,7 +128,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isLevelRecord(value: unknown): value is LevelRecord {
-  if (!isRecord(value)) return false;
+  if (!isRecord(value)) {
+    return false;
+  }
   const { stars, best, time } = value;
   return (
     (stars === 1 || stars === 2 || stars === 3) &&

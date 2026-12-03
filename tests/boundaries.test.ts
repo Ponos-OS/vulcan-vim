@@ -10,7 +10,9 @@ const IMPORT_SPECIFIER =
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
+    if (entry.isDirectory()) {
+      return sourceFiles(path);
+    }
     return path.endsWith('.ts') ? [path] : [];
   });
 }
