@@ -1,5 +1,11 @@
 import type { Key } from './types.ts';
-import { firstNonBlank, left, lineEnd, lineStart, right } from './motions/horizontal.ts';
+import {
+  firstNonBlank,
+  left,
+  lineEnd,
+  lineStart,
+  right,
+} from './motions/horizontal.ts';
 import type { Motion } from './motions/types.ts';
 import { down, up } from './motions/vertical.ts';
 import {
@@ -33,7 +39,17 @@ export const MOTIONS: Readonly<Record<string, Motion>> = {
 
 export const FIND_COMMANDS = ['f', 'F', 't', 'T'] as const;
 export const REPEAT_FIND_COMMANDS = [';', ','] as const;
-export const COUNT_DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
+export const COUNT_DIGITS = [
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+] as const;
 
 export const SUPPORTED_COMMANDS: ReadonlySet<Key> = new Set([
   ...Object.keys(MOTIONS),

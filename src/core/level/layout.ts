@@ -15,7 +15,9 @@ export function isNpcMarker(char: string): boolean {
   return NPC_LETTER.test(char);
 }
 
-export function parseLayout({ markers }: Pick<LevelData, 'markers'>): LevelLayout {
+export function parseLayout({
+  markers,
+}: Pick<LevelData, 'markers'>): LevelLayout {
   const walls: Position[] = [];
   const coins: Position[] = [];
   const npcs = new Map<string, Position>();

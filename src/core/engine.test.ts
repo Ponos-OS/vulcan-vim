@@ -44,7 +44,9 @@ describe('hjkl', () => {
   it('reports a move with its origin and destination', () => {
     const { events } = play(['abc'], ['l']);
 
-    expect(events).toEqual([{ type: 'moved', from: { row: 0, col: 0 }, to: { row: 0, col: 1 } }]);
+    expect(events).toEqual([
+      { type: 'moved', from: { row: 0, col: 0 }, to: { row: 0, col: 1 } },
+    ]);
   });
 });
 
@@ -86,7 +88,9 @@ describe('pending input', () => {
   });
 
   it('rejects an unknown key', () => {
-    expect(play(['abc'], ['z']).events).toEqual([{ type: 'invalid', key: 'z' }]);
+    expect(play(['abc'], ['z']).events).toEqual([
+      { type: 'invalid', key: 'z' },
+    ]);
   });
 });
 
@@ -103,7 +107,9 @@ describe('locked keys', () => {
   it('locks two-key commands by their full name', () => {
     const rules: Rules = { allowedKeys: new Set(['w']) };
 
-    expect(play(['ab cd'], ['g', 'e'], { rules }).events).toEqual([{ type: 'locked', key: 'ge' }]);
+    expect(play(['ab cd'], ['g', 'e'], { rules }).events).toEqual([
+      { type: 'locked', key: 'ge' },
+    ]);
   });
 
   it('locks find commands before they take their target', () => {
@@ -146,13 +152,17 @@ describe('find', () => {
   });
 
   it('rejects a repeat with nothing to repeat', () => {
-    expect(play(['abc'], [';']).events).toEqual([{ type: 'invalid', key: ';' }]);
+    expect(play(['abc'], [';']).events).toEqual([
+      { type: 'invalid', key: ';' },
+    ]);
   });
 });
 
 describe('blocked cells', () => {
   it('stops a motion before a wall and reports the bump', () => {
-    const { state, events } = play(['abcd'], ['3', 'l'], { blocked: [{ row: 0, col: 2 }] });
+    const { state, events } = play(['abcd'], ['3', 'l'], {
+      blocked: [{ row: 0, col: 2 }],
+    });
 
     expect(state.cursor.col).toBe(1);
     expect(events.at(-1)).toEqual({ type: 'bumped', at: { row: 0, col: 1 } });
@@ -170,17 +180,23 @@ describe('blocked cells', () => {
   });
 
   it('stops $ before a wall', () => {
-    expect(play(['abcd'], ['$'], { blocked: [{ row: 0, col: 3 }] }).state.cursor.col).toBe(2);
+    expect(
+      play(['abcd'], ['$'], { blocked: [{ row: 0, col: 3 }] }).state.cursor.col,
+    ).toBe(2);
   });
 
   it('stops a counted j at a wall in the column', () => {
-    const { state } = play(['a', 'b', 'c'], ['2', 'j'], { blocked: [{ row: 1, col: 0 }] });
+    const { state } = play(['a', 'b', 'c'], ['2', 'j'], {
+      blocked: [{ row: 1, col: 0 }],
+    });
 
     expect(state.cursor.row).toBe(0);
   });
 
   it('lets motions pass cells that are not blocked', () => {
-    const { state } = play(['abcd'], ['3', 'l'], { blocked: [{ row: 0, col: 3 }] });
+    const { state } = play(['abcd'], ['3', 'l'], {
+      blocked: [{ row: 0, col: 3 }],
+    });
 
     expect(state.cursor.col).toBe(2);
   });

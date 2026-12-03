@@ -9,14 +9,20 @@ export interface GoalContext {
 export interface GoalRule {
   validate(layout: LevelLayout): string[];
   start(layout: LevelLayout): unknown;
-  update(goal: unknown, context: GoalContext): { goal: unknown; events: LevelEvent[] };
+  update(
+    goal: unknown,
+    context: GoalContext,
+  ): { goal: unknown; events: LevelEvent[] };
   isComplete(goal: unknown, layout: LevelLayout): boolean;
 }
 
 export interface TypedGoalRule<State> {
   validate(layout: LevelLayout): string[];
   start(layout: LevelLayout): State;
-  update(goal: State, context: GoalContext): { goal: State; events: LevelEvent[] };
+  update(
+    goal: State,
+    context: GoalContext,
+  ): { goal: State; events: LevelEvent[] };
   isComplete(goal: State, layout: LevelLayout): boolean;
 }
 

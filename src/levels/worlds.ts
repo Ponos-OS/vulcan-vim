@@ -1,4 +1,10 @@
-export type LevelType = 'intro' | 'practice' | 'puzzle' | 'review' | 'gauntlet' | 'boss';
+export type LevelType =
+  | 'intro'
+  | 'practice'
+  | 'puzzle'
+  | 'review'
+  | 'gauntlet'
+  | 'boss';
 
 export interface LevelEntry {
   readonly id: string;

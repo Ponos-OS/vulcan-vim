@@ -3,7 +3,10 @@ export interface InputCapabilities {
   readonly hover: boolean;
 }
 
-export function needsKeyboard({ coarsePointer, hover }: InputCapabilities): boolean {
+export function needsKeyboard({
+  coarsePointer,
+  hover,
+}: InputCapabilities): boolean {
   return coarsePointer && !hover;
 }
 

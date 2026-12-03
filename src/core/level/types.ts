@@ -1,4 +1,10 @@
-import type { EngineEvent, EngineState, Key, Position, Rules } from '../types.ts';
+import type {
+  EngineEvent,
+  EngineState,
+  Key,
+  Position,
+  Rules,
+} from '../types.ts';
 
 export interface Npc {
   readonly name: string;

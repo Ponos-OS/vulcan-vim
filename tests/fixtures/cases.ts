@@ -77,16 +77,19 @@ const sequences = [
   ['e', 'k'],
 ];
 
-export const cases: FixtureCase[] = Object.entries(buffers).flatMap(([buffer, lines]) =>
-  lines.flatMap((line, row) =>
-    positions(line.length).flatMap((col) =>
-      [...singleCommands.map((command) => [command]), ...sequences].map((commands) => ({
-        buffer,
-        at: [row, col] as [number, number],
-        commands,
-      })),
+export const cases: FixtureCase[] = Object.entries(buffers).flatMap(
+  ([buffer, lines]) =>
+    lines.flatMap((line, row) =>
+      positions(line.length).flatMap((col) =>
+        [...singleCommands.map((command) => [command]), ...sequences].map(
+          (commands) => ({
+            buffer,
+            at: [row, col] as [number, number],
+            commands,
+          }),
+        ),
+      ),
     ),
-  ),
 );
 
 function positions(length: number): number[] {

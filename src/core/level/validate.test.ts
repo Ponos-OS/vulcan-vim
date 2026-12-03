@@ -42,22 +42,32 @@ describe('validateLevel', () => {
   });
 
   it('rejects unknown markers', () => {
-    expect(problemsWith({ markers: ['S   ', '@ ?*'] })).toContain('1.1: unknown marker "?"');
+    expect(problemsWith({ markers: ['S   ', '@ ?*'] })).toContain(
+      '1.1: unknown marker "?"',
+    );
   });
 
   it('matches NPC letters with the legend in both directions', () => {
-    expect(problemsWith({ legend: undefined })).toContain('1.1: NPC "S" has no legend');
+    expect(problemsWith({ legend: undefined })).toContain(
+      '1.1: NPC "S" has no legend',
+    );
     expect(
-      problemsWith({ legend: { ...valid.legend, Q: { name: 'Quiet', lines: ['...'] } } }),
+      problemsWith({
+        legend: { ...valid.legend, Q: { name: 'Quiet', lines: ['...'] } },
+      }),
     ).toContain('1.1: legend "Q" is not on the map');
   });
 
   it('rejects an unknown goal kind', () => {
-    expect(problemsWith({ goal: { kind: 'dance' } })).toContain('1.1: unknown goal kind "dance"');
+    expect(problemsWith({ goal: { kind: 'dance' } })).toContain(
+      '1.1: unknown goal kind "dance"',
+    );
   });
 
   it('applies the goal rule validation', () => {
-    expect(problemsWith({ markers: ['S   ', '@   '] })).toContain('1.1: reach needs a "*" marker');
+    expect(problemsWith({ markers: ['S   ', '@   '] })).toContain(
+      '1.1: reach needs a "*" marker',
+    );
     expect(problemsWith({ goal: { kind: 'collect' } })).toContain(
       '1.1: collect needs at least one "o" marker',
     );

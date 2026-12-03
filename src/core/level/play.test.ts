@@ -16,7 +16,10 @@ function level(markers: string[], goal: string): LevelData {
   };
 }
 
-function run(data: LevelData, pressed: string): { session: LevelSession; events: LevelEvent[] } {
+function run(
+  data: LevelData,
+  pressed: string,
+): { session: LevelSession; events: LevelEvent[] } {
   let session = startLevel(data, keys);
   const events: LevelEvent[] = [];
   for (const key of pressed) {
@@ -48,7 +51,9 @@ describe('reach', () => {
 
     expect(session.keystrokes).toBe(2);
     expect(session.engine.cursor).toEqual({ row: 0, col: 2 });
-    expect(events.filter((event) => event.type === 'completed')).toHaveLength(1);
+    expect(events.filter((event) => event.type === 'completed')).toHaveLength(
+      1,
+    );
   });
 
   it('is blocked by walls', () => {
@@ -63,15 +68,21 @@ describe('collect', () => {
   it('collects coins the cursor lands on', () => {
     const { events } = run(level(['@o o'], 'collect'), 'l');
 
-    expect(events).toContainEqual({ type: 'collected', at: { row: 0, col: 1 } });
+    expect(events).toContainEqual({
+      type: 'collected',
+      at: { row: 0, col: 1 },
+    });
   });
 
   it('does not collect coins a motion jumps over', () => {
-    const jumped = play(startLevel(level(['@ooo'], 'collect'), new Set(['$'])), '$');
+    const jumped = play(
+      startLevel(level(['@ooo'], 'collect'), new Set(['$'])),
+      '$',
+    );
 
-    expect(jumped.events.filter((event) => event.type === 'collected')).toEqual([
-      { type: 'collected', at: { row: 0, col: 3 } },
-    ]);
+    expect(jumped.events.filter((event) => event.type === 'collected')).toEqual(
+      [{ type: 'collected', at: { row: 0, col: 3 } }],
+    );
   });
 
   it('completes after the last coin when there is no goal cell', () => {
@@ -98,6 +109,8 @@ describe('collect', () => {
   it('collects a coin only once', () => {
     const { events } = run(level(['@oo'], 'collect'), 'lhl');
 
-    expect(events.filter((event) => event.type === 'collected')).toHaveLength(1);
+    expect(events.filter((event) => event.type === 'collected')).toHaveLength(
+      1,
+    );
   });
 });

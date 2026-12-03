@@ -26,6 +26,8 @@ describe('loadWorld', () => {
   it('rejects a world with an invalid level', async () => {
     const broken = { world: 1, levels: [{ ...level, markers: ['  *'] }] };
 
-    await expect(loadWorld(1, async () => broken)).rejects.toThrow('needs exactly one "@"');
+    await expect(loadWorld(1, async () => broken)).rejects.toThrow(
+      'needs exactly one "@"',
+    );
   });
 });

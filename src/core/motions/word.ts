@@ -140,11 +140,25 @@ function backwardEndOfWord(context: MotionContext, bigWord: boolean): Position {
   return w.position;
 }
 
-export const nextWord: Motion = { run: (context) => forwardWord(context, false) };
-export const nextBigWord: Motion = { run: (context) => forwardWord(context, true) };
-export const previousWord: Motion = { run: (context) => backwardWord(context, false) };
-export const previousBigWord: Motion = { run: (context) => backwardWord(context, true) };
+export const nextWord: Motion = {
+  run: (context) => forwardWord(context, false),
+};
+export const nextBigWord: Motion = {
+  run: (context) => forwardWord(context, true),
+};
+export const previousWord: Motion = {
+  run: (context) => backwardWord(context, false),
+};
+export const previousBigWord: Motion = {
+  run: (context) => backwardWord(context, true),
+};
 export const wordEnd: Motion = { run: (context) => endOfWord(context, false) };
-export const bigWordEnd: Motion = { run: (context) => endOfWord(context, true) };
-export const previousWordEnd: Motion = { run: (context) => backwardEndOfWord(context, false) };
-export const previousBigWordEnd: Motion = { run: (context) => backwardEndOfWord(context, true) };
+export const bigWordEnd: Motion = {
+  run: (context) => endOfWord(context, true),
+};
+export const previousWordEnd: Motion = {
+  run: (context) => backwardEndOfWord(context, false),
+};
+export const previousBigWordEnd: Motion = {
+  run: (context) => backwardEndOfWord(context, true),
+};

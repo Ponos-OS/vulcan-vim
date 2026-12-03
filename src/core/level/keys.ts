@@ -14,7 +14,8 @@ export function parseKeys(notation: string): Key[] {
       continue;
     }
     const end = notation.indexOf('>', index);
-    if (end === -1) throw new Error(`Unclosed "<" at ${index} in "${notation}"`);
+    if (end === -1)
+      throw new Error(`Unclosed "<" at ${index} in "${notation}"`);
     keys.push(parseSpecialKey(notation.slice(index + 1, end)));
     index = end + 1;
   }

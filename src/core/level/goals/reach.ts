@@ -9,7 +9,9 @@ export const reach = defineGoalRule<ReachState>({
   start: () => ({ reached: false }),
   update: (goal, { layout, cursor }) => ({
     goal: {
-      reached: goal.reached || (layout.goal?.row === cursor.row && layout.goal.col === cursor.col),
+      reached:
+        goal.reached ||
+        (layout.goal?.row === cursor.row && layout.goal.col === cursor.col),
     },
     events: [],
   }),

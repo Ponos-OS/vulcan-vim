@@ -21,17 +21,20 @@ describe('motions against recorded Neovim results', () => {
     expect(recorded.cases.map(({ to: _to, ...rest }) => rest)).toEqual(cases);
   });
 
-  it.each(recorded.cases.map((testCase) => [describeCase(testCase), testCase] as const))(
-    '%s',
-    (_name, { buffer, at, commands, to }) => {
-      let state = createState(buffers[buffer] ?? [], { cursor: { row: at[0], col: at[1] } });
-      for (const key of commands.flatMap((command) => [...command])) {
-        state = step(state, key, rules).state;
-      }
+  it.each(
+    recorded.cases.map(
+      (testCase) => [describeCase(testCase), testCase] as const,
+    ),
+  )('%s', (_name, { buffer, at, commands, to }) => {
+    let state = createState(buffers[buffer] ?? [], {
+      cursor: { row: at[0], col: at[1] },
+    });
+    for (const key of commands.flatMap((command) => [...command])) {
+      state = step(state, key, rules).state;
+    }
 
-      expect([state.cursor.row, state.cursor.col]).toEqual(to);
-    },
-  );
+    expect([state.cursor.row, state.cursor.col]).toEqual(to);
+  });
 });
 
 function describeCase({ buffer, at, commands }: FixtureCase): string {

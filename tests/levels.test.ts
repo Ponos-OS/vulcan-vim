@@ -36,7 +36,9 @@ describe.each(WORLDS)('world $number ($name)', (world) => {
 
       let session = startLevel(level, allowed);
       keys.forEach((key, position) => {
-        expect(session.status, `finished early at key ${position}`).toBe('playing');
+        expect(session.status, `finished early at key ${position}`).toBe(
+          'playing',
+        );
         session = play(session, key).session;
       });
 

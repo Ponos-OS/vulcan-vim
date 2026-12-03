@@ -1,5 +1,10 @@
 import { cellKey, clampToLine, lastCol } from './buffer.ts';
-import { COUNT_DIGITS, FIND_COMMANDS, MOTIONS, REPEAT_FIND_COMMANDS } from './commands.ts';
+import {
+  COUNT_DIGITS,
+  FIND_COMMANDS,
+  MOTIONS,
+  REPEAT_FIND_COMMANDS,
+} from './commands.ts';
 import { findInLine, reverseKind } from './motions/find.ts';
 import type { Motion } from './motions/types.ts';
 import type {
@@ -20,13 +25,18 @@ export interface StateOptions {
   readonly blocked?: readonly Position[];
 }
 
-export function createState(lines: readonly string[], options: StateOptions = {}): EngineState {
+export function createState(
+  lines: readonly string[],
+  options: StateOptions = {},
+): EngineState {
   const cursor = clampToLine(lines, options.cursor ?? { row: 0, col: 0 });
   return {
     lines,
     cursor,
     wantedCol: cursor.col,
-    blocked: new Set((options.blocked ?? []).map(({ row, col }) => cellKey(row, col))),
+    blocked: new Set(
+      (options.blocked ?? []).map(({ row, col }) => cellKey(row, col)),
+    ),
     mode: 'normal',
     pending: {},
     lastFind: undefined,
@@ -52,7 +62,10 @@ function clearPending(state: EngineState): EngineState {
 }
 
 function awaitKey(state: EngineState, awaiting: 'g' | FindKind): StepResult {
-  return { state: { ...state, pending: { ...state.pending, awaiting } }, events: [] };
+  return {
+    state: { ...state, pending: { ...state.pending, awaiting } },
+    events: [],
+  };
 }
 
 function reject(state: EngineState, event: EngineEvent): StepResult {
@@ -73,13 +86,25 @@ function isRepeatFind(key: Key): key is ';' | ',' {
 }
 
 function addCountDigit(state: EngineState, key: Key, rules: Rules): StepResult {
-  if (!rules.allowedKeys.has(key)) return reject(state, { type: 'locked', key });
-  const count = Math.min((state.pending.count ?? 0) * 10 + Number(key), MAX_COUNT);
-  return { state: { ...state, pending: { ...state.pending, count } }, events: [] };
+  if (!rules.allowedKeys.has(key))
+    return reject(state, { type: 'locked', key });
+  const count = Math.min(
+    (state.pending.count ?? 0) * 10 + Number(key),
+    MAX_COUNT,
+  );
+  return {
+    state: { ...state, pending: { ...state.pending, count } },
+    events: [],
+  };
 }
 
-function startFind(state: EngineState, key: FindKind, rules: Rules): StepResult {
-  if (!rules.allowedKeys.has(key)) return reject(state, { type: 'locked', key });
+function startFind(
+  state: EngineState,
+  key: FindKind,
+  rules: Rules,
+): StepResult {
+  if (!rules.allowedKeys.has(key))
+    return reject(state, { type: 'locked', key });
   return awaitKey(state, key);
 }
 
@@ -92,35 +117,58 @@ function runFind(state: EngineState, kind: FindKind, char: Key): StepResult {
   return finishHorizontal({ ...state, lastFind: search }, col);
 }
 
-function runRepeatFind(state: EngineState, key: ';' | ',', rules: Rules): StepResult {
-  if (!rules.allowedKeys.has(key)) return reject(state, { type: 'locked', key });
+function runRepeatFind(
+  state: EngineState,
+  key: ';' | ',',
+  rules: Rules,
+): StepResult {
+  if (!rules.allowedKeys.has(key))
+    return reject(state, { type: 'locked', key });
   const { lastFind } = state;
   if (!lastFind) return reject(state, { type: 'invalid', key });
   const search: FindSearch =
-    key === ';' ? lastFind : { kind: reverseKind(lastFind.kind), char: lastFind.char };
+    key === ';'
+      ? lastFind
+      : { kind: reverseKind(lastFind.kind), char: lastFind.char };
   const count = state.pending.count ?? 1;
   const line = state.lines[state.cursor.row] ?? '';
   const col = findInLine(line, state.cursor.col, search, count, true);
   return finishHorizontal(state, col);
 }
 
-function finishHorizontal(state: EngineState, col: number | undefined): StepResult {
-  const target = col === undefined ? state.cursor : { row: state.cursor.row, col };
+function finishHorizontal(
+  state: EngineState,
+  col: number | undefined,
+): StepResult {
+  const target =
+    col === undefined ? state.cursor : { row: state.cursor.row, col };
   return applyTarget(state, { run: () => target });
 }
 
-function runMotionCommand(state: EngineState, command: Key, rules: Rules): StepResult {
+function runMotionCommand(
+  state: EngineState,
+  command: Key,
+  rules: Rules,
+): StepResult {
   const motion = MOTIONS[command];
   if (!motion) return reject(state, { type: 'invalid', key: command });
-  if (!rules.allowedKeys.has(command)) return reject(state, { type: 'locked', key: command });
+  if (!rules.allowedKeys.has(command))
+    return reject(state, { type: 'locked', key: command });
   return applyTarget(state, motion);
 }
 
 function applyTarget(state: EngineState, motion: Motion): StepResult {
   const { lines, cursor, wantedCol } = state;
   const count = state.pending.count ?? 1;
-  const intended = clampToLine(lines, motion.run({ lines, cursor, wantedCol, count }));
-  const { reached, hitWall } = stopAtBlocked(state, intended, motion.vertical === true);
+  const intended = clampToLine(
+    lines,
+    motion.run({ lines, cursor, wantedCol, count }),
+  );
+  const { reached, hitWall } = stopAtBlocked(
+    state,
+    intended,
+    motion.vertical === true,
+  );
 
   const events: EngineEvent[] = [];
   const moved = reached.row !== cursor.row || reached.col !== cursor.col;
@@ -134,7 +182,11 @@ function applyTarget(state: EngineState, motion: Motion): StepResult {
   };
 }
 
-function nextWanted(motion: Motion, wantedCol: number, reached: Position): number {
+function nextWanted(
+  motion: Motion,
+  wantedCol: number,
+  reached: Position,
+): number {
   if (motion.vertical) return wantedCol;
   return motion.toLineEnd ? Number.POSITIVE_INFINITY : reached.col;
 }
@@ -145,7 +197,9 @@ function stopAtBlocked(
   vertical: boolean,
 ): { reached: Position; hitWall: boolean } {
   if (state.blocked.size === 0) return { reached: target, hitWall: false };
-  const path = vertical ? verticalPath(state, target) : readingPath(state, target);
+  const path = vertical
+    ? verticalPath(state, target)
+    : readingPath(state, target);
   let previous = state.cursor;
   for (const cell of path) {
     if (state.blocked.has(cellKey(cell.row, cell.col))) {
@@ -159,8 +213,15 @@ function stopAtBlocked(
 function verticalPath(state: EngineState, target: Position): Position[] {
   const direction = Math.sign(target.row - state.cursor.row);
   const cells: Position[] = [];
-  for (let row = state.cursor.row + direction; direction !== 0; row += direction) {
-    cells.push({ row, col: Math.min(state.wantedCol, lastCol(state.lines, row)) });
+  for (
+    let row = state.cursor.row + direction;
+    direction !== 0;
+    row += direction
+  ) {
+    cells.push({
+      row,
+      col: Math.min(state.wantedCol, lastCol(state.lines, row)),
+    });
     if (row === target.row) break;
   }
   return cells;
@@ -168,7 +229,9 @@ function verticalPath(state: EngineState, target: Position): Position[] {
 
 function readingPath(state: EngineState, target: Position): Position[] {
   const { lines, cursor } = state;
-  const forward = target.row > cursor.row || (target.row === cursor.row && target.col > cursor.col);
+  const forward =
+    target.row > cursor.row ||
+    (target.row === cursor.row && target.col > cursor.col);
   const cells: Position[] = [];
   let { row, col } = cursor;
   while (row !== target.row || col !== target.col) {

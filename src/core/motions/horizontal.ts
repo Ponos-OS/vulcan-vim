@@ -2,7 +2,10 @@ import { lastCol, lineLength } from '../buffer.ts';
 import type { Motion } from './types.ts';
 
 export const left: Motion = {
-  run: ({ cursor, count }) => ({ row: cursor.row, col: Math.max(cursor.col - count, 0) }),
+  run: ({ cursor, count }) => ({
+    row: cursor.row,
+    col: Math.max(cursor.col - count, 0),
+  }),
 };
 
 export const right: Motion = {
@@ -20,7 +23,8 @@ export const firstNonBlank: Motion = {
   run: ({ lines, cursor }) => {
     const line = lines[cursor.row] ?? '';
     const index = line.search(/[^ \t]/);
-    const col = index === -1 ? Math.max(lineLength(lines, cursor.row) - 1, 0) : index;
+    const col =
+      index === -1 ? Math.max(lineLength(lines, cursor.row) - 1, 0) : index;
     return { row: cursor.row, col };
   },
 };
