@@ -1,3 +1,4 @@
+import { attempt, err, type Result } from '../core/result.ts';
 import { newSave, parseSave, type SaveData } from './save.ts';
 
 export const STORAGE_KEY = 'vulcan-vim:save';
@@ -9,28 +10,24 @@ export interface StorageLike {
 
 export interface SaveStore {
   load(): SaveData;
-  write(save: SaveData): boolean;
+  write(save: SaveData): Result<void>;
 }
 
 export function createSaveStore(storage: StorageLike | undefined): SaveStore {
   return {
     load() {
-      try {
-        return parseSave(storage?.getItem(STORAGE_KEY) ?? null) ?? newSave();
-      } catch {
+      const raw = attempt(() => storage?.getItem(STORAGE_KEY) ?? null);
+      if (!raw.ok) {
         return newSave();
       }
+      const parsed = parseSave(raw.value);
+      return parsed.ok ? parsed.value : newSave();
     },
     write(save) {
       if (!storage) {
-        return false;
+        return err(new Error('Storage is unavailable'));
       }
-      try {
-        storage.setItem(STORAGE_KEY, JSON.stringify(save));
-        return true;
-      } catch {
-        return false;
-      }
+      return attempt(() => storage.setItem(STORAGE_KEY, JSON.stringify(save)));
     },
   };
 }

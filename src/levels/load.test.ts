@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { err, ok, type Result } from '../core/result.ts';
 import type { LevelData, WorldFile } from '../core/level/types.ts';
 import { loadWorlds } from './load.ts';
 
@@ -26,8 +27,18 @@ function world(number: number, extra: Partial<WorldFile> = {}): WorldFile {
 
 function serve(files: Record<string, unknown>) {
   const urls: string[] = [];
-  const fetcher = async (url: string) => (urls.push(url), files[url]);
+  const fetcher = async (url: string) => (urls.push(url), ok(files[url]));
   return { urls, fetcher };
+}
+
+async function expectFailure(
+  result: Promise<Result<unknown>>,
+  message: string | RegExp,
+): Promise<void> {
+  const settled = await result;
+
+  expect(settled.ok).toBe(false);
+  expect(settled.ok ? '' : settled.error.message).toMatch(message);
 }
 
 describe('loadWorlds', () => {
@@ -37,14 +48,16 @@ describe('loadWorlds', () => {
       './levels/world-2.json': world(2),
     });
 
-    const worlds = await loadWorlds(fetcher);
+    const result = await loadWorlds(fetcher);
 
     expect(urls).toEqual([
       './levels/world-1.json',
       './levels/world-2.json',
       './levels/world-3.json',
     ]);
-    expect(worlds.map((file) => file.worldNumber)).toEqual([1, 2]);
+    expect(result.ok && result.value.map((file) => file.worldNumber)).toEqual([
+      1, 2,
+    ]);
   });
 
   it('gives every level the backdrop of its world', async () => {
@@ -52,30 +65,34 @@ describe('loadWorlds', () => {
       './levels/world-1.json': world(1, { backdrop: 'venus' }),
     });
 
-    const [first] = await loadWorlds(fetcher);
+    const result = await loadWorlds(fetcher);
 
-    expect(first?.levels[0]?.backdrop).toBe('venus');
+    expect(result.ok && result.value[0]?.levels[0]?.backdrop).toBe('venus');
   });
 
   it('fails when there are no worlds at all', async () => {
-    await expect(loadWorlds(serve({}).fetcher)).rejects.toThrow(
-      'No levels found',
+    expect(await loadWorlds(serve({}).fetcher)).toEqual(
+      err(new Error('No levels found')),
     );
+  });
+
+  it('returns the error of a fetch that fails', async () => {
+    const failure = new Error('offline');
+
+    expect(await loadWorlds(async () => err(failure))).toEqual(err(failure));
   });
 
   it('rejects a world with an invalid level', async () => {
     const broken = world(1, { levels: [{ ...level, markers: ['  *'] }] });
     const { fetcher } = serve({ './levels/world-1.json': broken });
 
-    await expect(loadWorlds(fetcher)).rejects.toThrow('needs exactly one "@"');
+    await expectFailure(loadWorlds(fetcher), 'needs exactly one "@"');
   });
 
   it('rejects a file whose worldNumber does not match its name', async () => {
     const { fetcher } = serve({ './levels/world-1.json': world(2) });
 
-    await expect(loadWorlds(fetcher)).rejects.toThrow(
-      'worldNumber is 2, expected 1',
-    );
+    await expectFailure(loadWorlds(fetcher), 'worldNumber is 2, expected 1');
   });
 
   it('rejects an unknown backdrop and a missing world name', async () => {
@@ -83,7 +100,8 @@ describe('loadWorlds', () => {
       './levels/world-1.json': world(1, { backdrop: 'pluto', name: ' ' }),
     });
 
-    await expect(loadWorlds(fetcher)).rejects.toThrow(
+    await expectFailure(
+      loadWorlds(fetcher),
       /needs a name[\s\S]*unknown backdrop "pluto"/,
     );
   });
@@ -92,7 +110,8 @@ describe('loadWorlds', () => {
     const stray = world(1, { levels: [{ ...level, id: '2.1' }] });
     const { fetcher } = serve({ './levels/world-1.json': stray });
 
-    await expect(loadWorlds(fetcher)).rejects.toThrow(
+    await expectFailure(
+      loadWorlds(fetcher),
       'level 2.1 does not belong to world 1',
     );
   });

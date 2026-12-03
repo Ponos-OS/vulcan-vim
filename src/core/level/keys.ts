@@ -1,9 +1,10 @@
 import type { Key } from '../types.ts';
+import { err, ok, type Result } from '../result.ts';
 
 const NAMED_KEYS: Readonly<Record<string, Key>> = { Esc: 'Esc', lt: '<' };
 const CONTROL_KEY = /^C-(.)$/;
 
-export function parseKeys(notation: string): Key[] {
+export function parseKeys(notation: string): Result<Key[]> {
   const keys: Key[] = [];
   let index = 0;
   while (index < notation.length) {
@@ -15,22 +16,26 @@ export function parseKeys(notation: string): Key[] {
     }
     const end = notation.indexOf('>', index);
     if (end === -1) {
-      throw new Error(`Unclosed "<" at ${index} in "${notation}"`);
+      return err(new Error(`Unclosed "<" at ${index} in "${notation}"`));
     }
-    keys.push(parseSpecialKey(notation.slice(index + 1, end)));
+    const special = parseSpecialKey(notation.slice(index + 1, end));
+    if (!special.ok) {
+      return special;
+    }
+    keys.push(special.value);
     index = end + 1;
   }
-  return keys;
+  return ok(keys);
 }
 
-function parseSpecialKey(name: string): Key {
+function parseSpecialKey(name: string): Result<Key> {
   const named = NAMED_KEYS[name];
   if (named) {
-    return named;
+    return ok(named);
   }
   const control = CONTROL_KEY.exec(name);
   if (control) {
-    return `Ctrl-${(control[1] as string).toLowerCase()}`;
+    return ok(`Ctrl-${(control[1] as string).toLowerCase()}`);
   }
-  throw new Error(`Unknown key <${name}>`);
+  return err(new Error(`Unknown key <${name}>`));
 }

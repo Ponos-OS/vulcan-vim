@@ -1,6 +1,7 @@
 import type { Particle } from '../anim/particles.ts';
 import type { Point, Pop } from '../anim/animator.ts';
 import { cellKey } from '../core/buffer.ts';
+import { err, ok, type Result } from '../core/result.ts';
 import type { Key } from '../core/types.ts';
 import type { LevelData, LevelLayout } from '../core/level/types.ts';
 import { backingSize } from './backing-size.ts';
@@ -74,9 +75,13 @@ interface Geometry {
 export function createRenderer(options: {
   canvas: HTMLCanvasElement;
   palette: Palette;
-}): Renderer {
+}): Result<Renderer> {
   const { canvas } = options;
-  const ctx = context(canvas);
+  const mainContext = context(canvas);
+  if (!mainContext.ok) {
+    return mainContext;
+  }
+  const ctx = mainContext.value;
   const ratios: FontRatios = measureFontRatios(ctx, FONT_FAMILY);
   let backdrop: Backdrop = backdropFor(undefined);
   let palette: Palette = { ...options.palette, surface: backdrop.surface };
@@ -140,7 +145,7 @@ export function createRenderer(options: {
       atlas,
       background,
     };
-    paintBackground(context(background), room, partial);
+    paintBackground(offscreenContext(background), room, partial);
     geometry = partial;
   }
 
@@ -380,7 +385,7 @@ export function createRenderer(options: {
     ctx.globalAlpha = 1;
   }
 
-  return {
+  return ok({
     setLevel(level, layout, backdropName, introduced) {
       backdrop = backdropFor(backdropName);
       palette = { ...options.palette, surface: backdrop.surface };
@@ -393,10 +398,15 @@ export function createRenderer(options: {
       prepare();
     },
     draw,
-  };
+  });
 }
 
-function context(target: HTMLCanvasElement): CanvasRenderingContext2D {
+function context(target: HTMLCanvasElement): Result<CanvasRenderingContext2D> {
+  const ctx = target.getContext('2d');
+  return ctx ? ok(ctx) : err(new Error('2D canvas is not available'));
+}
+
+function offscreenContext(target: HTMLCanvasElement): CanvasRenderingContext2D {
   const ctx = target.getContext('2d');
   if (!ctx) {
     throw new Error('2D canvas is not available');

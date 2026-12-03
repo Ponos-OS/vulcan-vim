@@ -26,7 +26,7 @@ describe('save store', () => {
     const store = createSaveStore(storage);
     const save = rename(newSave(), 'Ada');
 
-    expect(store.write(save)).toBe(true);
+    expect(store.write(save).ok).toBe(true);
 
     expect(storage.data[STORAGE_KEY]).toBeDefined();
     expect(createSaveStore(storage).load()).toEqual(save);
@@ -50,13 +50,13 @@ describe('save store', () => {
     const store = createSaveStore(broken);
 
     expect(store.load()).toEqual(newSave());
-    expect(store.write(newSave())).toBe(false);
+    expect(store.write(newSave()).ok).toBe(false);
   });
 
   it('reports a failed write when storage is unavailable', () => {
     const store = createSaveStore(undefined);
 
     expect(store.load()).toEqual(newSave());
-    expect(store.write(newSave())).toBe(false);
+    expect(store.write(newSave()).ok).toBe(false);
   });
 });

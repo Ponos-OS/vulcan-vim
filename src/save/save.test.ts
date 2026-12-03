@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ok } from '../core/result.ts';
 import {
   DEFAULT_NAME,
   MAX_NAME_LENGTH,
@@ -81,13 +82,13 @@ describe('best time', () => {
 
   it('survives a round trip and rejects a bad value', () => {
     const save = recordClear(newSave(), '1.6', 31, 3, 24500);
-    expect(parseSave(JSON.stringify(save))).toEqual(save);
+    expect(parseSave(JSON.stringify(save))).toEqual(ok(save));
 
     const bad = JSON.stringify({
       ...save,
       levels: { '1.6': { stars: 3, best: 31, time: -5 } },
     });
-    expect(parseSave(bad)).toBeUndefined();
+    expect(parseSave(bad).ok).toBe(false);
   });
 });
 
@@ -124,7 +125,7 @@ describe('parseSave', () => {
   it('round-trips a save', () => {
     const save = recordClear(rename(newSave(), 'Ada'), '1.1', 8, 3);
 
-    expect(parseSave(JSON.stringify(save))).toEqual(save);
+    expect(parseSave(JSON.stringify(save))).toEqual(ok(save));
   });
 
   it.each([
@@ -143,12 +144,14 @@ describe('parseSave', () => {
       '{"version":1,"name":"a","current":"1.1","levels":{"1.1":{"stars":1,"best":0}}}',
     ],
   ])('rejects %s', (_label, raw) => {
-    expect(parseSave(raw)).toBeUndefined();
+    expect(parseSave(raw).ok).toBe(false);
   });
 
   it('cleans an overlong stored name', () => {
     const raw = JSON.stringify({ ...newSave(), name: ' '.repeat(3) });
 
-    expect(parseSave(raw)?.name).toBe(DEFAULT_NAME);
+    const result = parseSave(raw);
+
+    expect(result.ok && result.value.name).toBe(DEFAULT_NAME);
   });
 });

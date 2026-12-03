@@ -95,9 +95,9 @@ function validateLegend(level: LevelData, rooms: readonly Room[]): string[] {
 }
 
 function validatePar({ par }: LevelData): string[] {
-  try {
-    return parseKeys(par).length > 0 ? [] : ['par is empty'];
-  } catch (error) {
-    return [`par is invalid: ${(error as Error).message}`];
+  const keys = parseKeys(par);
+  if (!keys.ok) {
+    return [`par is invalid: ${keys.error.message}`];
   }
+  return keys.value.length > 0 ? [] : ['par is empty'];
 }

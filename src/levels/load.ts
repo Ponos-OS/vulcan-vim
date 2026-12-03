@@ -1,20 +1,25 @@
+import { attemptAsync, err, ok, type Result } from '../core/result.ts';
 import { isBackdropName } from '../render/backdrop.ts';
 import { validateLevel } from '../core/level/validate.ts';
 import { parseLevelId } from '../core/level/level-id.ts';
 import type { WorldFile } from '../core/level/types.ts';
 
-export type FetchJson = (url: string) => Promise<unknown | undefined>;
+export type FetchJson = (url: string) => Promise<Result<unknown>>;
 
 const fetchJson: FetchJson = async (url) => {
-  const response = await fetch(url);
+  const fetched = await attemptAsync(() => fetch(url));
+  if (!fetched.ok) {
+    return fetched;
+  }
+  const response = fetched.value;
   const isJson = response.headers.get('content-type')?.includes('json');
   if (response.status === 404 || (response.ok && !isJson)) {
-    return undefined;
+    return ok(undefined);
   }
   if (!response.ok) {
-    throw new Error(`Could not load ${url}: ${response.status}`);
+    return err(new Error(`Could not load ${url}: ${response.status}`));
   }
-  return response.json();
+  return attemptAsync(() => response.json() as Promise<unknown>);
 };
 
 export function validateWorld(file: WorldFile, number: number): string[] {
@@ -36,18 +41,22 @@ export function validateWorld(file: WorldFile, number: number): string[] {
 
 export async function loadWorlds(
   fetcher: FetchJson = fetchJson,
-): Promise<WorldFile[]> {
+): Promise<Result<WorldFile[]>> {
   const worlds: WorldFile[] = [];
   for (let number = 1; ; number++) {
-    const file = (await fetcher(`./levels/world-${number}.json`)) as
-      | WorldFile
-      | undefined;
+    const fetched = await fetcher(`./levels/world-${number}.json`);
+    if (!fetched.ok) {
+      return fetched;
+    }
+    const file = fetched.value as WorldFile | undefined;
     if (!file) {
       break;
     }
     const problems = validateWorld(file, number);
     if (problems.length > 0) {
-      throw new Error(`World ${number} is invalid:\n${problems.join('\n')}`);
+      return err(
+        new Error(`World ${number} is invalid:\n${problems.join('\n')}`),
+      );
     }
     worlds.push({
       ...file,
@@ -58,7 +67,7 @@ export async function loadWorlds(
     });
   }
   if (worlds.length === 0) {
-    throw new Error('No levels found');
+    return err(new Error('No levels found'));
   }
-  return worlds;
+  return ok(worlds);
 }

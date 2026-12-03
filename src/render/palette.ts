@@ -1,3 +1,5 @@
+import { err, ok, type Result } from '../core/result.ts';
+
 export const PALETTE_NAMES = [
   'void',
   'surface',
@@ -14,13 +16,16 @@ export const PALETTE_NAMES = [
 
 export type Palette = Readonly<Record<(typeof PALETTE_NAMES)[number], string>>;
 
-export function readPalette(getVariable: (name: string) => string): Palette {
-  const entries = PALETTE_NAMES.map((name) => {
+export function readPalette(
+  getVariable: (name: string) => string,
+): Result<Palette> {
+  const entries: (readonly [string, string])[] = [];
+  for (const name of PALETTE_NAMES) {
     const value = getVariable(`--${name}`).trim();
     if (!value) {
-      throw new Error(`CSS variable --${name} is not set`);
+      return err(new Error(`CSS variable --${name} is not set`));
     }
-    return [name, value] as const;
-  });
-  return Object.fromEntries(entries) as Palette;
+    entries.push([name, value]);
+  }
+  return ok(Object.fromEntries(entries) as Palette);
 }

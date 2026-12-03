@@ -1,3 +1,5 @@
+import { attempt, err, ok, type Result } from '../core/result.ts';
+
 export const DEFAULT_NAME = 'hjkl Enjoyer';
 export const MAX_NAME_LENGTH = 24;
 export const SAVE_VERSION = 1;
@@ -83,31 +85,30 @@ export function isUnlocked(
   return (orderedIds[index - 1] as string) in save.levels;
 }
 
-export function parseSave(raw: string | null): SaveData | undefined {
+export function parseSave(raw: string | null): Result<SaveData> {
   if (raw === null) {
-    return undefined;
+    return err(new Error('No save stored'));
   }
-  let value: unknown;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    return undefined;
+  const parsed = attempt(() => JSON.parse(raw) as unknown);
+  if (!parsed.ok) {
+    return err(new Error(`Save is not JSON: ${parsed.error.message}`));
   }
+  const value = parsed.value;
   if (!isRecord(value) || value.version !== SAVE_VERSION) {
-    return undefined;
+    return err(new Error('Save has an unknown format or version'));
   }
   const { name, current, levels } = value;
   if (typeof name !== 'string' || typeof current !== 'string') {
-    return undefined;
+    return err(new Error('Save has an invalid name or current level'));
   }
   if (!isRecord(levels)) {
-    return undefined;
+    return err(new Error('Save has invalid levels'));
   }
 
   const cleaned: Record<string, LevelRecord> = {};
   for (const [id, record] of Object.entries(levels)) {
     if (!isLevelRecord(record)) {
-      return undefined;
+      return err(new Error(`Save has an invalid record for level ${id}`));
     }
     cleaned[id] = {
       stars: record.stars,
@@ -115,12 +116,12 @@ export function parseSave(raw: string | null): SaveData | undefined {
       ...(record.time === undefined ? {} : { time: record.time }),
     };
   }
-  return {
+  return ok({
     version: SAVE_VERSION,
     name: sanitizeName(name),
     current,
     levels: cleaned,
-  };
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

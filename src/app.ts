@@ -3,6 +3,7 @@ import { createAnimator } from './anim/animator.ts';
 import { createEmbers } from './anim/embers.ts';
 import { browserScheduler, createLoop, type FrameResult } from './anim/loop.ts';
 import { createQualityController } from './anim/quality.ts';
+import { attempt } from './core/result.ts';
 import { stars } from './core/level/stars.ts';
 import { createGame, type Game, type GameView } from './game.ts';
 import { loadWorlds } from './levels/load.ts';
@@ -32,11 +33,8 @@ const SAVED_NOTICE_MS = 2000;
 const STOPWATCH_REFRESH_MS = 100;
 
 function browserStorage(): StorageLike | undefined {
-  try {
-    return window.localStorage;
-  } catch {
-    return undefined;
-  }
+  const storage = attempt(() => window.localStorage);
+  return storage.ok ? storage.value : undefined;
 }
 
 function showMessage(root: HTMLElement, text: string): void {
@@ -55,6 +53,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const rootStyle = getComputedStyle(document.documentElement);
   const palette = readPalette((name) => rootStyle.getPropertyValue(name));
+  if (!palette.ok) {
+    showMessage(root, 'Could not read the theme. Please reload the page.');
+    return;
+  }
 
   const canvas = document.createElement('canvas');
   const dialogue = createDialogue();
@@ -82,15 +84,20 @@ export async function startApp(root: HTMLElement): Promise<void> {
   });
   stage.append(canvas, dialogue.element, menu.element);
   root.replaceChildren(hud.element, stage);
-  const renderer = createRenderer({ canvas, palette });
+  const rendering = createRenderer({ canvas, palette: palette.value });
+  if (!rendering.ok) {
+    showMessage(root, 'Your browser cannot draw the game canvas.');
+    return;
+  }
+  const renderer = rendering.value;
 
-  const worlds = await loadWorlds().catch(() => undefined);
-  if (!worlds) {
+  const worlds = await loadWorlds();
+  if (!worlds.ok) {
     showMessage(root, 'Could not load the levels. Please reload the page.');
     return;
   }
 
-  const loadedWorlds = worlds;
+  const loadedWorlds = worlds.value;
   const allLevels = loadedWorlds.flatMap((file) => file.levels);
   const levelIds = allLevels.map((level) => level.id);
 
@@ -103,7 +110,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
   let stopwatch: number | undefined;
 
   function persist(): boolean {
-    unsaved = !store.write(save);
+    unsaved = !store.write(save).ok;
     return !unsaved;
   }
 

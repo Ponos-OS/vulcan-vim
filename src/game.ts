@@ -98,6 +98,11 @@ export interface GameDeps {
   wake(): void;
 }
 
+function parKeystrokes(par: string): number {
+  const keys = parseKeys(par);
+  return keys.ok ? keys.value.length : 0;
+}
+
 export function createGame(deps: GameDeps): Game {
   const { levels, renderer, animator } = deps;
   const listener = deps.listener;
@@ -228,7 +233,7 @@ export function createGame(deps: GameDeps): Game {
       return {
         levelId: session.level.id,
         keystrokes: session.keystrokes,
-        par: parseKeys(session.level.par).length,
+        par: parKeystrokes(session.level.par),
         lastKey,
         lastKeyLocked,
         dialogue,

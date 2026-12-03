@@ -66,7 +66,11 @@ describe.each(worlds)('world $worldNumber ($name)', (file) => {
     (_id, level) => {
       expect(validateLevel(level)).toEqual([]);
 
-      const keys = parseKeys(level.par);
+      const parsed = parseKeys(level.par);
+      if (!parsed.ok) {
+        expect.unreachable(parsed.error.message);
+      }
+      const keys = parsed.value;
       const allowed = allowedKeys(
         joined,
         joined.findIndex((candidate) => candidate.id === level.id),
