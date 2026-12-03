@@ -133,6 +133,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (savedNotice) {
       return 'Saved';
     }
+    if (view.snapped) {
+      return 'Too many keys! Back to the start of that jump';
+    }
     if (view.caught) {
       return 'Caught! Back to the start of the room';
     }

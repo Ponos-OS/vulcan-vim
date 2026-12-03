@@ -307,6 +307,258 @@
         ]
       },
       "par": "wwwwwwwwewwwwwwbgejbbbwwwwwwewwwwwwwe"
+    },
+    {
+      "id": "2.8",
+      "name": "The Splitter",
+      "type": "boss",
+      "introduces": [],
+      "text": [
+        " ",
+        "crater edges are sharp and bright at noon",
+        "the sun hangs huge above the grey horizon",
+        "words are stones and sentences are bridges",
+        "cross the gaps before the glitch rewrites"
+      ],
+      "markers": [
+        "S",
+        "@                                        ",
+        "                                         ",
+        "                                          ",
+        "                                         "
+      ],
+      "legend": {
+        "S": {
+          "name": "Cracked Scribe",
+          "lines": [
+            "I rewrite the sentence before every jump. Punctuation breaks words apart, underscores glue them together.",
+            "Reach each lit target in as few keys as you can. w, W, e, E, b, B and ge each win somewhere.",
+            "Use too many keys and I snap you back to the start of that jump."
+          ]
+        }
+      },
+      "goal": {
+        "kind": "splitter",
+        "legs": [
+          {
+            "teaches": "w",
+            "text": [
+              " ",
+              "crater_e.;es are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [1, 8],
+            "budget": 2
+          },
+          {
+            "teaches": "W",
+            "text": [
+              " ",
+              "crater_e,.es are s,.rp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [1, 14],
+            "budget": 3
+          },
+          {
+            "teaches": "e",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs_h.;e above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [2, 16],
+            "budget": 3
+          },
+          {
+            "teaches": "E",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs_huge a-o,e the_grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [2, 23],
+            "budget": 3
+          },
+          {
+            "teaches": "b",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun h,-gs h.g;_above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [1, 18],
+            "budget": 3
+          },
+          {
+            "teaches": "B",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs h.;e above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [2, 14],
+            "budget": 3
+          },
+          {
+            "teaches": "ge",
+            "text": [
+              " ",
+              "crater edges are s;a-p and bright at noon",
+              "the sun_hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [1, 11],
+            "budget": 4
+          },
+          {
+            "teaches": "w",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs_huge_a,o-e the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [2, 20],
+            "budget": 3
+          },
+          {
+            "teaches": "W",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge a-o,e_the grey_horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [2, 31],
+            "budget": 4
+          },
+          {
+            "teaches": "e",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the_grey_h-,i-on",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [2, 34],
+            "budget": 2
+          },
+          {
+            "teaches": "E",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences_are b;;d;es",
+              "cross the gaps before the glitch rewrites"
+            ],
+            "target": [3, 41],
+            "budget": 3
+          },
+          {
+            "teaches": "b",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are_bridges",
+              "cross the gaps before the glitch r;w-ites"
+            ],
+            "target": [4, 37],
+            "budget": 3
+          },
+          {
+            "teaches": "B",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the g-i;ch r;w;ites"
+            ],
+            "target": [4, 26],
+            "budget": 3
+          },
+          {
+            "teaches": "ge",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps before the_glitch rewrites"
+            ],
+            "target": [4, 20],
+            "budget": 3
+          },
+          {
+            "teaches": "E+b",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps b.;o.e the g;,t.h_rewrites"
+            ],
+            "target": [4, 32],
+            "budget": 5
+          },
+          {
+            "teaches": "B+e",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the gaps b.,o;e the g;,t,h r-w.ites"
+            ],
+            "target": [4, 17],
+            "budget": 5
+          },
+          {
+            "teaches": "b+B",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "c,-ss the g;p, before the glitch rewrites"
+            ],
+            "target": [4, 3],
+            "budget": 5
+          },
+          {
+            "teaches": "W+e",
+            "text": [
+              " ",
+              "crater edges are sharp and bright at noon",
+              "the sun hangs huge above the grey horizon",
+              "words are stones and sentences are bridges",
+              "cross the g-.s b,;o-e the glitch rewrites"
+            ],
+            "target": [4, 17],
+            "budget": 5
+          }
+        ]
+      },
+      "par": "wWljelEbkjBkgejwWllejEjbBBgeeEblBbBebBbbwwWe"
     }
   ]
 }

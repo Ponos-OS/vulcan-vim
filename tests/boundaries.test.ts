@@ -33,3 +33,12 @@ describe('core boundary', () => {
     expect(violations).toEqual([]);
   });
 });
+
+describe('level runtime', () => {
+  it('names no goal kind, so a new kind of puzzle needs no change to play()', () => {
+    const source = readFileSync('src/core/level/play.ts', 'utf8');
+
+    expect(source).not.toMatch(/goals\/(?!index|types)/);
+    expect(source).not.toMatch(/kind\s*===/);
+  });
+});

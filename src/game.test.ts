@@ -556,3 +556,48 @@ describe('sequence in the game', () => {
     expect(game.view.room).toEqual({ number: 2, total: 2 });
   });
 });
+
+describe('game with a changing board', () => {
+  function boss() {
+    const drawn: { text: string; walls: number }[] = [];
+    const data: LevelData = {
+      ...level('3.9', ['@   *', '     ']),
+      type: 'boss',
+      introduces: ['h', 'l'],
+      text: ['abcde', 'fghij'],
+      goal: { kind: 'fall', speed: 1 },
+    };
+    const game = createGame({
+      levels: [data],
+      animator: createAnimator({ reducedMotion: false }),
+      renderer: {
+        setLevel: (room, layout) =>
+          drawn.push({ text: room.text.join('|'), walls: layout.walls.length }),
+      },
+      now: () => 500,
+      later: () => {},
+      wake: () => {},
+    });
+    return { game, drawn };
+  }
+
+  it('hands the renderer the changed board after a shift', () => {
+    const { game, drawn } = boss();
+    drawn.length = 0;
+
+    game.handleKey('l', 500);
+
+    expect(drawn).toEqual([{ text: 'abcde|fghij', walls: 2 }]);
+  });
+
+  it('shows the original board again after a catch', () => {
+    const { game, drawn } = boss();
+
+    game.handleKey('l', 500);
+    drawn.length = 0;
+    game.handleKey('h', 500);
+
+    expect(game.view.caught).toBe(true);
+    expect(drawn.at(-1)).toEqual({ text: 'abcde|fghij', walls: 0 });
+  });
+});

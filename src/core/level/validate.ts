@@ -70,7 +70,10 @@ function validateRoom(level: LevelData, { text, markers }: Room): string[] {
   if (!rule) {
     return [...problems, `unknown goal kind "${level.goal.kind}"`];
   }
-  return [...problems, ...rule.validate(parseLayout({ markers }), level.goal)];
+  return [
+    ...problems,
+    ...rule.validate(parseLayout({ markers }), level.goal, text),
+  ];
 }
 
 function validateLegend(level: LevelData, rooms: readonly Room[]): string[] {

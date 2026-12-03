@@ -1,8 +1,22 @@
 import type { Position } from '../../types.ts';
 import type { GoalData, LevelEvent, LevelLayout } from '../types.ts';
 
+export interface BoardEdit {
+  readonly at: Position;
+  readonly char?: string;
+  readonly wall?: boolean;
+}
+
+export interface GoalResult<State> {
+  goal: State;
+  events: LevelEvent[];
+  edits?: readonly BoardEdit[];
+  cursor?: Position;
+}
+
 export interface GoalContext {
   readonly layout: LevelLayout;
+  readonly lines: readonly string[];
   readonly cursor: Position;
   readonly keystrokes: number;
 }
@@ -14,21 +28,21 @@ export interface GoalProgress {
 
 export interface GoalTick {
   readonly layout: LevelLayout;
+  readonly lines: readonly string[];
   readonly cursor: Position;
 }
 
 export interface GoalRule {
   tickMs?: number;
-  tick?(
-    goal: unknown,
-    context: GoalTick,
-  ): { goal: unknown; events: LevelEvent[] };
-  validate(layout: LevelLayout, data: GoalData): string[];
+  tick?(goal: unknown, context: GoalTick): GoalResult<unknown>;
+  validate(
+    layout: LevelLayout,
+    data: GoalData,
+    text?: readonly string[],
+  ): string[];
   start(layout: LevelLayout, data: GoalData): unknown;
-  update(
-    goal: unknown,
-    context: GoalContext,
-  ): { goal: unknown; events: LevelEvent[] };
+  opening?(goal: unknown, lines: readonly string[]): readonly BoardEdit[];
+  update(goal: unknown, context: GoalContext): GoalResult<unknown>;
   isComplete(goal: unknown, layout: LevelLayout): boolean;
   hazards?(goal: unknown): readonly Position[];
   targets?(goal: unknown): readonly Position[];
@@ -37,13 +51,15 @@ export interface GoalRule {
 
 export interface TypedGoalRule<State> {
   tickMs?: number;
-  tick?(goal: State, context: GoalTick): { goal: State; events: LevelEvent[] };
-  validate(layout: LevelLayout, data: GoalData): string[];
+  tick?(goal: State, context: GoalTick): GoalResult<State>;
+  validate(
+    layout: LevelLayout,
+    data: GoalData,
+    text?: readonly string[],
+  ): string[];
   start(layout: LevelLayout, data: GoalData): State;
-  update(
-    goal: State,
-    context: GoalContext,
-  ): { goal: State; events: LevelEvent[] };
+  opening?(goal: State, lines: readonly string[]): readonly BoardEdit[];
+  update(goal: State, context: GoalContext): GoalResult<State>;
   isComplete(goal: State, layout: LevelLayout): boolean;
   hazards?(goal: State): readonly Position[];
   targets?(goal: State): readonly Position[];

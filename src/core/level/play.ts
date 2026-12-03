@@ -1,4 +1,5 @@
 import { createState, step } from '../engine.ts';
+import { applyEdits, isBlocked, type Board } from './board.ts';
 import type { Key, Position } from '../types.ts';
 import { GOAL_RULES } from './goals/index.ts';
 import type { GoalProgress } from './goals/types.ts';
@@ -31,12 +32,19 @@ function enterRoom(
 ): LevelSession {
   const { text, markers } = base.rooms[room] as LevelSession['rooms'][number];
   const layout = parseLayout({ markers });
+  const rule = goalRule(base.level);
+  const goal = rule.start(layout, base.level.goal);
+  const opened = applyEdits(
+    createState(text, { cursor: layout.start, blocked: layout.walls }),
+    layout,
+    rule.opening?.(goal, text),
+  );
   return {
     ...base,
     room,
-    layout,
-    engine: createState(text, { cursor: layout.start, blocked: layout.walls }),
-    goal: goalRule(base.level).start(layout, base.level.goal),
+    layout: opened.layout,
+    engine: opened.engine,
+    goal,
     status: 'playing',
   };
 }
@@ -51,17 +59,29 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
   const keystrokes = session.keystrokes + 1;
   const updated = rule.update(session.goal, {
     layout: session.layout,
+    lines: stepped.state.lines,
     cursor: stepped.state.cursor,
     keystrokes,
   });
-  const events: LevelEvent[] = [...stepped.events, ...updated.events];
+  const board = withCursor(
+    applyEdits(stepped.state, session.layout, updated.edits),
+    updated.cursor,
+  );
+  const events: LevelEvent[] = [
+    ...stepped.events,
+    ...updated.events,
+    ...shiftedEvents(board),
+  ];
   const counted = { ...session, keystrokes };
 
-  if (updated.events.some((event) => event.type === 'caught')) {
-    return { session: enterRoom(counted, session.room), events };
+  if (isCaught(updated.events, board)) {
+    return {
+      session: enterRoom(counted, session.room),
+      events: [...events, ...caughtOnce(events)],
+    };
   }
 
-  const complete = rule.isComplete(updated.goal, session.layout);
+  const complete = rule.isComplete(updated.goal, board.layout);
   if (complete && session.room + 1 < session.rooms.length) {
     events.push({ type: 'roomChanged', room: session.room + 1 });
     return { session: enterRoom(counted, session.room + 1), events };
@@ -73,7 +93,8 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
   return {
     session: {
       ...counted,
-      engine: stepped.state,
+      layout: board.layout,
+      engine: board.engine,
       goal: updated.goal,
       status: complete ? 'complete' : 'playing',
     },
@@ -88,18 +109,57 @@ export function tick(session: LevelSession): LevelPlayResult {
   }
   const updated = rule.tick(session.goal, {
     layout: session.layout,
+    lines: session.engine.lines,
     cursor: session.engine.cursor,
   });
-  if (updated.events.some((event) => event.type === 'caught')) {
+  const board = withCursor(
+    applyEdits(session.engine, session.layout, updated.edits),
+    updated.cursor,
+  );
+  const events: LevelEvent[] = [...updated.events, ...shiftedEvents(board)];
+  if (isCaught(updated.events, board)) {
     return {
       session: enterRoom(session, session.room),
-      events: updated.events,
+      events: [...events, ...caughtOnce(events)],
     };
   }
   return {
-    session: { ...session, goal: updated.goal },
-    events: updated.events,
+    session: {
+      ...session,
+      layout: board.layout,
+      engine: board.engine,
+      goal: updated.goal,
+    },
+    events,
   };
+}
+
+function withCursor(board: Board, cursor: Position | undefined): Board {
+  if (!cursor) {
+    return board;
+  }
+  return {
+    ...board,
+    engine: { ...board.engine, cursor, wantedCol: cursor.col, pending: {} },
+  };
+}
+
+function shiftedEvents(board: Board): LevelEvent[] {
+  return board.changed.length > 0
+    ? [{ type: 'shifted', cells: board.changed }]
+    : [];
+}
+
+function isCaught(events: readonly LevelEvent[], board: Board): boolean {
+  return (
+    events.some((event) => event.type === 'caught') || isBlocked(board.engine)
+  );
+}
+
+function caughtOnce(events: readonly LevelEvent[]): LevelEvent[] {
+  return events.some((event) => event.type === 'caught')
+    ? []
+    : [{ type: 'caught' }];
 }
 
 export function tickIntervalOf(session: LevelSession): number | undefined {

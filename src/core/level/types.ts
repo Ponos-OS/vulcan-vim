@@ -20,6 +20,7 @@ export interface GoalData {
   readonly kind: string;
   readonly targets?: readonly (readonly [number, number])[];
   readonly patrols?: readonly PatrolData[];
+  readonly [parameter: string]: unknown;
 }
 
 export interface Room {
@@ -74,6 +75,8 @@ export type LevelEvent =
   | { readonly type: 'collected'; readonly at: Position }
   | { readonly type: 'roomChanged'; readonly room: number }
   | { readonly type: 'caught' }
+  | { readonly type: 'shifted'; readonly cells: readonly Position[] }
+  | { readonly type: 'snapped'; readonly to: Position }
   | { readonly type: 'targetReached'; readonly at: Position }
   | { readonly type: 'completed'; readonly keystrokes: number };
 

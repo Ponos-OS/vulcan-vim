@@ -92,16 +92,16 @@ Indicative content, to be refined while authoring. Type is I (Intro), P (Practic
 
 **World 2, Mercury**
 
-| Level | Type | Name                | What the player does                                             |
-| ----- | ---- | ------------------- | ---------------------------------------------------------------- |
-| 2.1   | I    | Broken Bridge       | Get `w`. Cross a bridge made of words, one jump per word.        |
-| 2.2   | I    | The Way Back        | Get `b`. Cross backwards.                                        |
-| 2.3   | P    | Word Hopping        | Touch 15 marked words with `w` and `b`.                          |
-| 2.4   | I    | Word Ends           | Get `e` and `ge`. Land on the last letter of a word.             |
-| 2.5   | Z    | Punctuation Craters | `W` `B` `E` versus `w` `b` `e` in text with symbols.             |
-| 2.6   | R    | Back to the Light   | Mixes world 1 and 2: maze with word gaps.                        |
-| 2.7   | G    | Crater Dash         | Timed run, keystroke-scored.                                     |
-| 2.8   | B    | The Splitter        | A Glitch that cuts sentences apart. Cross before the gaps widen. |
+| Level | Type | Name                | What the player does                                                                  |
+| ----- | ---- | ------------------- | ------------------------------------------------------------------------------------- |
+| 2.1   | I    | Broken Bridge       | Get `w`. Cross a bridge made of words, one jump per word.                             |
+| 2.2   | I    | The Way Back        | Get `b`. Cross backwards.                                                             |
+| 2.3   | P    | Word Hopping        | Touch 15 marked words with `w` and `b`.                                               |
+| 2.4   | I    | Word Ends           | Get `e` and `ge`. Land on the last letter of a word.                                  |
+| 2.5   | Z    | Punctuation Craters | `W` `B` `E` versus `w` `b` `e` in text with symbols.                                  |
+| 2.6   | R    | Back to the Light   | Mixes world 1 and 2: maze with word gaps.                                             |
+| 2.7   | G    | Crater Dash         | Timed run, keystroke-scored.                                                          |
+| 2.8   | B    | The Splitter        | A Glitch rewrites the text ahead of you. Pick the right word motion for each rewrite. |
 
 **World 3, Venus**
 
@@ -512,7 +512,7 @@ Levels 1.4 to 1.6 finish World 1. Counts, real-time hazards, a post-level par di
 
 ### Worlds 2 and 3 content
 
-Mercury and Venus: every level of the two tables except the Bosses (2.8 The Splitter, 3.9 The Fall). Both Bosses need a board that changes during play, so they get their own piece. New goal kinds, Mastery data and non-ASCII text (the font atlas is ASCII only) are not part of it.
+Mercury and Venus: every level of the two tables except the Bosses (2.8 The Splitter, 3.9 The Fall), which have their own piece, [Bosses that change the board](#bosses-that-change-the-board-28-and-39). New goal kinds, Mastery data and non-ASCII text (the font atlas is ASCII only) are not part of it.
 
 #### Several worlds
 
@@ -552,6 +552,42 @@ Rooms replace the whole board, which is the wrong shape for practice: the cursor
 - The current target is drawn like the exit, and where it sits on a letter the letter is tinted. The HUD shows `done / total` next to the keystroke counter. A level with rooms shows `Room n / total` in the same place.
 - Par is the keystroke count of the whole run and the par replay test covers it. The par is found greedily, one target after another from the real engine state, and checked by replay.
 - Used by every level of Worlds 2 and 3 except the two coin-collecting Practice levels (2.3 and 3.4): the Intros, the Puzzles, the Reviews and the Gauntlets. Each is one text of four or five lines with 8 to 16 targets, and the Gauntlets are timed. 3.1 Edge to Edge alternates between `$`, `0` and `^` across indented lines. Maze Reviews (2.6, 3.7) keep their walls and put the targets along the path. Rooms are now only used by 1.5 Blink Run.
+
+### Bosses that change the board (2.8 and 3.9)
+
+The Splitter (2.8) and The Fall (3.9) need a board that changes while the player moves. Goal rules could observe the board but not change it, so the gap is closed in the goal rule interface instead of with a per-level field. Every later Boss that acts on the board (the Compactor, the Overwriter, the Page Eater, the Duplicator, the Jammer) uses the same channel.
+
+#### Board edits
+
+- `update` and `tick` of a goal rule may return `edits`, a list of `{ at, char?, wall? }`. `char` replaces the text cell, `wall` closes or opens the cell in the blocked mask. An edit that is out of the board is ignored.
+- `play()` applies the edits in order to the engine text, the engine's blocked cells and the session layout's walls, so motions, other goal rules and the renderer all read one board. It then emits `shifted` with the changed cells. `play()` never mentions a goal kind, and a test fails if it does.
+- A goal rule counts its own keystrokes in its state. The state is rebuilt by `start`, so a restart replays the same schedule from zero while the session's keystroke count carries over.
+- After the edits, a cursor standing on a blocked cell emits `caught`, and the room restarts exactly as after a Chase catch (keystrokes kept). Edits that happen on a key where the exit was reached are the rule's concern, and authored levels avoid that.
+- The goal rule context also carries `lines`, the current text of the board.
+- `GoalData` is `{ kind } & Record<string, unknown>`. Each rule reads and validates its own parameters, so a new kind of puzzle never edits the shared types.
+- A rule parses its parameters with a function that returns a `Result`, and `validate` turns a failure into its message. Nothing in this piece throws.
+
+#### Goal kinds
+
+- `fall` (3.9): `speed` columns collapse per keystroke from the left edge, closing that column in every row. An optional `grace` is the number of keystrokes before the first column falls, so the player can read the NPC first. The exit is `*`. A cursor that is not far enough ahead is caught, so repeating `l` loses to the front and only the long jumps win.
+- `splitter` (2.8): the Mercury Boss tests the word motions by changing the text itself, not by closing paths. It is a list of `legs`, each `{ text, target, budget }`. `text` is the whole board while that leg is on, a rewrite of the level text of the same shape: punctuation sprinkled into words (`w` stops at every mark, `W` does not) and words glued together with `_` (`w` overshoots, `e` and `b` land right). `target` is the cell to reach, drawn like the exit, and `budget` is the most keys the leg may take.
+  - Only the current leg is live. At the start the board shows the first leg's text. Landing on its target swaps the board to the next leg's text, so the old rewrite is undone, and the next target lights up. The HUD shows `done / total` and the level completes after the last target.
+  - A leg that uses up its budget without reaching the target snaps the cursor back to where that leg began and gives the leg a fresh budget. The keystroke count keeps rising, so stars drop. The room is never restarted.
+  - A leg's budget is its best keystroke count plus one. The legs are generated by searching the real engine, and each leg is kept only if exactly the motion it teaches is needed.
+  - The legs go through `w`, `W`, `e`, `E`, `b`, `B` and `ge` once each, then through all seven again in other sentences, then four mixed legs that need two different motions. A test checks that each of the seven motions is the only way to the cheapest answer in at least two legs.
+  - A result from a goal rule may also carry a `cursor`, which `play()` applies like an edit, and a `snapped` event is emitted for the game to animate and for the HUD to show a notice.
+- A goal rule may declare `opening(goal, lines)`, the edits that apply when the room starts and after every restart, so a board can begin rewritten.
+- Both Bosses have an NPC that explains the rule in two or three lines, and neither locks a key.
+
+#### Renderer
+
+- On `shifted` the game hands the renderer the current text and walls and the static layer is redrawn once. Reduced motion changes nothing, as no animation is added.
+
+#### Testing
+
+- Unit tests for edit application (text, walls, out of range), caught on a blocked cursor, restart replaying the schedule, the two rules and their validation, the snap back, and the boundary test that `play()` names no goal kind.
+- The par replay covers 2.8 and 3.9. Their pars come from a search of the real engine under the schedule.
+- A real-browser run through both Bosses.
 
 ## Rendering, Animation & Performance
 

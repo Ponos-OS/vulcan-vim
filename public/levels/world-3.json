@@ -388,6 +388,42 @@
         ]
       },
       "par": "fc$hTojbf,$wwb$TgjFwfb$"
+    },
+    {
+      "id": "3.9",
+      "name": "The Fall",
+      "type": "boss",
+      "introduces": [],
+      "text": [
+        "                                               ",
+        "the cliff crumbles under every step you take",
+        "cinder and ash fall into the clouds below",
+        "keep running toward the glowing edge of the world",
+        "one last leap carries you over the broken stone"
+      ],
+      "markers": [
+        "S                                              ",
+        "@                                           ",
+        "                                         ",
+        "                                                 ",
+        "                                   *           "
+      ],
+      "legend": {
+        "S": {
+          "name": "Dizzy Scribe",
+          "lines": [
+            "The Fall eats the line from the left, faster than you can walk.",
+            "Every key you press, the edge moves three columns closer.",
+            "Jump, do not step. The exit is on the last row."
+          ]
+        }
+      },
+      "goal": {
+        "kind": "fall",
+        "speed": 3,
+        "grace": 2
+      },
+      "par": "jtbjj"
     }
   ]
 }

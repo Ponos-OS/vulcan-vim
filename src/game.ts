@@ -45,6 +45,7 @@ export interface GameView {
   readonly lastKeyLocked: boolean;
   readonly dialogue: Npc | undefined;
   readonly caught: boolean;
+  readonly snapped: boolean;
   readonly progress:
     | { readonly done: number; readonly total: number }
     | undefined;
@@ -84,7 +85,7 @@ export interface GameDeps {
   readonly levels: readonly LevelData[];
   readonly renderer: {
     setLevel(
-      room: Room,
+      room: Pick<Room, 'text'>,
       layout: LevelLayout,
       backdrop: string | undefined,
       introduced: readonly Key[],
@@ -114,6 +115,7 @@ export function createGame(deps: GameDeps): Game {
   let lastKeyLocked = false;
   let dialogue: Npc | undefined;
   let caught = false;
+  let snapped = false;
   let startedAt: number | undefined;
   let finishedAt: number | undefined;
   let finished = false;
@@ -130,6 +132,7 @@ export function createGame(deps: GameDeps): Game {
     lastKeyLocked = false;
     dialogue = undefined;
     caught = false;
+    snapped = false;
     startedAt = undefined;
     finishedAt = undefined;
     finished = false;
@@ -139,12 +142,7 @@ export function createGame(deps: GameDeps): Game {
       x: session.layout.start.col,
       y: session.layout.start.row,
     });
-    renderer.setLevel(
-      session.rooms[0] as Room,
-      session.layout,
-      level.backdrop,
-      level.introduces,
-    );
+    redrawBoard();
     listener?.levelStarted(level);
     listener?.changed();
     deps.wake();
@@ -158,8 +156,12 @@ export function createGame(deps: GameDeps): Game {
       x: session.layout.start.col,
       y: session.layout.start.row,
     });
+    redrawBoard();
+  }
+
+  function redrawBoard(): void {
     renderer.setLevel(
-      session.rooms[session.room] as Room,
+      { text: session.engine.lines },
       session.layout,
       session.level.backdrop,
       session.level.introduces,
@@ -238,6 +240,7 @@ export function createGame(deps: GameDeps): Game {
         lastKeyLocked,
         dialogue,
         caught,
+        snapped,
         progress: progressOf(session),
         room:
           session.rooms.length > 1
@@ -273,6 +276,9 @@ export function createGame(deps: GameDeps): Game {
       nextTickAt = now + interval;
       const result = tick(session);
       session = result.session;
+      if (result.events.some((event) => event.type === 'shifted')) {
+        redrawBoard();
+      }
       if (result.events.some((event) => event.type === 'caught')) {
         caught = true;
         startRoom();
@@ -297,6 +303,7 @@ export function createGame(deps: GameDeps): Game {
       const result = play(session, key);
       session = result.session;
       caught = false;
+      snapped = false;
       lastKey = key;
       lastKeyLocked = result.events.some((event) => event.type === 'locked');
       for (const event of result.events) {
@@ -310,6 +317,11 @@ export function createGame(deps: GameDeps): Game {
           animator.pop({ x: event.at.col, y: event.at.row }, now);
         } else if (event.type === 'targetReached') {
           animator.pop({ x: event.at.col, y: event.at.row }, now);
+        } else if (event.type === 'shifted') {
+          redrawBoard();
+        } else if (event.type === 'snapped') {
+          snapped = true;
+          animator.moveTo({ x: event.to.col, y: event.to.row }, now);
         } else if (event.type === 'roomChanged') {
           startRoom();
         } else if (event.type === 'caught') {
