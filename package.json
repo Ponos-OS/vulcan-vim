@@ -24,7 +24,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit",
-    "size": "size-limit"
+    "size": "size-limit",
+    "fixtures": "node scripts/fixtures.ts"
   },
   "devDependencies": {
     "@semantic-release/changelog": "^7.0.0",
