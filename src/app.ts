@@ -158,7 +158,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       playerName: save.name,
       notice: notice(view),
     });
-    dialogue.show(view.dialogue);
+    dialogue.show(view.dialogue, save.name);
     syncStopwatch(view);
   }
 

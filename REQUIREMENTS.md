@@ -664,5 +664,6 @@ levels/   JSON level data served as config
 The first level used to hand over `l` alone, on a board where the NPC could not be reached, and the three other keys came in a second level. A newcomer saw a blinking cursor and nothing to press. The two levels are now one.
 
 - 1.1 First Steps hands over `h` `j` `k` `l` together. It is a sequence goal of four stars (right, down, left, up), so every key is needed. The NPC stands on the route to the first star, so the player meets it on the first move.
+- NPC lines may contain `{playerName}`, replaced with the saved player name when the dialogue is shown. 1.1 greets the player with it.
 - Key pad: on a level that introduces any of `h` `j` `k` `l`, the renderer draws each introduced key as a keycap on the floor next to the start cell (`k` above, `j` below, `h` left, `l` right), in the static layer. It is derived from `introduces`, so no extra level field. Cells outside the board are skipped.
 - Level ids of World 1 after the merge: Stepping Stones is 1.2, The Lantern Maze 1.3, Narrow Paths 1.4, Blink Run 1.5 and The First Glitch 1.6. Ids 1.2 to 1.6 now name different levels than before, and there is no save migration, so a save made earlier shows its stars on the wrong levels. Clearing the local save fixes it.

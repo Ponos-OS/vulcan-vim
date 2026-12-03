@@ -16,7 +16,7 @@
         "S": {
           "name": "Lantern Keeper",
           "lines": [
-            "Welcome, cursor. The four letters on the floor are your keys.",
+            "Welcome, {playerName}. The four letters on the floor are your keys.",
             "h goes left, j down, k up and l right. Follow the star."
           ]
         }
