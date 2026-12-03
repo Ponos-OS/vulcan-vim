@@ -418,7 +418,7 @@ The first renderer piece makes levels playable in the browser: drawing, the loop
 - The loop is render-on-demand. A frame is requested only when input, a tween, ambient particles or a blink edge needs one. While tweens run it uses `requestAnimationFrame`. When only embers are moving it wakes at about 30 fps from a timer. When nothing moves it sleeps until the next blink edge, so an idle game stays near 0% CPU. It pauses on `visibilitychange`.
 - Adaptive quality averages recent frame times while tweens run. When the average stays over budget, embers are dropped first.
 - Reduced motion (`prefers-reduced-motion`) turns glides and bumps into instant changes, and switches embers and blinking off.
-- Level changes: on `completed` the game waits about 800 ms and moves to the next authored level, then loops back to the first one, until the level select exists.
+- Level changes: on `completed` the game waits about 800 ms and moves to the next authored level, then loops back to the first one. The UI and persistence piece replaces the loop.
 
 #### Input
 
@@ -430,6 +430,53 @@ The first renderer piece makes levels playable in the browser: drawing, the loop
 
 - Everything that does not touch a canvas is unit-tested in Node with injected time and schedulers: atlas rectangle math, font fitting, palette reading, glide retargeting, blink timing, the loop's dirty and sleep decisions, the quality controller, the particle pool, key mapping and the event-to-animation wiring in the game module.
 - Canvas drawing is checked by running the dev server in a real browser, looking at the result and checking frame times against the 60 fps goal.
+
+### UI and persistence
+
+The HUD, the NPC dialogue box, the level select menu, the player name and saving. Mastery, settings, export/import, timers and the opt-in hints from World 4 are not part of it.
+
+#### HUD
+
+- A slim DOM bar above the stage: the level id and name, the keystroke count against par (`7 / 8`), the last pressed key in a keycap, the player name, and the Map and Save buttons.
+- The keycap is shown in every world for now. A key the level has not unlocked turns the keycap red until the next key, which is the feedback the renderer piece left out.
+- The bar is plain DOM fed by the game's view. It never touches the canvas.
+
+#### NPC dialogue
+
+- Walking onto an NPC cell opens the dialogue box. The NPC cell is not blocking.
+- The box is a DOM element over the bottom of the stage with the NPC name and its two or three legend lines. Revisiting the NPC shows the same lines.
+- While it is open, input goes to the box and not to the engine. Any key closes it, and that key is consumed so it does not also move the cursor.
+
+#### Menu
+
+- Tab opens and closes a DOM overlay over the stage, and Esc closes it. The HUD Map button opens it too. While it is open the game ignores keys.
+- It lists the levels of the world with id, name, stars and a lock, the player name field and the Save button. The arrow keys move focus down and up through the levels, then the name field, then Save. Enter on a level starts it. A locked level cannot be started.
+- Only World 1 exists, so only one world is listed. The list is built from the world's level list, so more worlds need no layout change.
+- The player name is trimmed, limited to 24 characters, and an empty name becomes `hjkl Enjoyer`.
+
+#### Progress rules
+
+- A level is unlocked when the level before it in its world is cleared, and the first level always is. A Boss follows the same rule.
+- Cleared levels can be replayed from the menu at any time. The current level is saved, so a returning player resumes there. If the saved level is missing or locked, the first level starts.
+- Completing a level goes on to the next one as before. After the last authored level the player stays on a "More levels soon" state, and the menu is the way back. The loop to the first level is removed.
+
+#### Save
+
+- `src/save/` is pure and has no DOM dependency. The storage object is injected.
+- The saved game is one JSON value under one localStorage key: `{ version, name, current, levels: { "1.1": { stars, best } } }`.
+- Loading validates it. Corrupt data, an unknown version or unavailable storage (private mode, quota) gives a fresh save and the game stays playable. A failed write shows an "Unsaved" notice in the HUD.
+- Autosave runs on level completion, level change and name change. The Save button writes the same data and shows "Saved".
+- Stars only go up and `best` keystrokes only go down when a level is replayed.
+
+#### Layout and input
+
+- The HUD and the stage sit in one column. The stage fit subtracts the HUD height. The dialogue and the menu are positioned over the stage, so opening them never moves the board.
+- Tab, Enter and Esc are not engine keys, so `preventDefault` is used for Tab and for the menu keys only.
+- Buttons drop focus after a click, so a later Space or Enter goes to the game and not to a focused button.
+
+#### Testing
+
+- Save, unlock rules, formatters and the game's dialogue and level-flow logic are unit-tested in Node. HUD, dialogue and menu are tested against a DOM (`happy-dom`) in `src/ui/`. The whole flow is checked in a real browser.
 
 ## Rendering, Animation & Performance
 

@@ -25,3 +25,12 @@ export function shouldPreventDefault(
 ): boolean {
   return event.ctrlKey ? allows(key) : true;
 }
+
+export type KeyRoute = 'toggle-menu' | 'close-menu' | 'menu' | 'game';
+
+export function routeKey(event: KeyEventLike, menuOpen: boolean): KeyRoute {
+  const plain = !event.ctrlKey && !event.altKey && !event.metaKey;
+  if (event.key === 'Tab' && plain) return 'toggle-menu';
+  if (!menuOpen) return 'game';
+  return event.key === 'Escape' ? 'close-menu' : 'menu';
+}

@@ -23,6 +23,7 @@ body {
 
 #app {
   display: grid;
+  grid-template-rows: auto 1fr;
   place-items: center;
   height: 100%;
 }
@@ -37,4 +38,143 @@ canvas {
   max-width: 28rem;
   padding: 1.5rem;
   text-align: center;
+}
+
+.stage {
+  position: relative;
+  line-height: 0;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  font-size: 0.9rem;
+  background: var(--void);
+}
+
+.hud-level {
+  color: var(--forest);
+}
+
+.hud-counter {
+  color: var(--treasure);
+}
+
+.hud-notice {
+  flex: 1;
+  color: var(--teal);
+  text-align: right;
+}
+
+.hud-name {
+  color: var(--text);
+}
+
+kbd {
+  min-width: 1.4em;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--wall);
+  border-radius: 4px;
+  background: var(--elevated);
+  text-align: center;
+}
+
+kbd.locked {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button,
+input {
+  font: inherit;
+  color: var(--text);
+  background: var(--elevated);
+  border: 1px solid var(--wall);
+  border-radius: 4px;
+  padding: 0.2rem 0.6rem;
+}
+
+button:disabled {
+  color: var(--wall);
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--cursor);
+  outline-offset: 1px;
+}
+
+.dialogue {
+  position: absolute;
+  left: 50%;
+  bottom: 1.5rem;
+  max-width: min(32rem, 90%);
+  transform: translateX(-50%);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--teal);
+  border-radius: 8px;
+  background: var(--elevated);
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.dialogue strong {
+  color: var(--teal);
+}
+
+.dialogue p {
+  margin: 0.25rem 0 0;
+}
+
+.menu {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: rgb(13 20 19 / 80%);
+  line-height: 1.4;
+}
+
+.menu[hidden],
+.dialogue[hidden] {
+  display: none;
+}
+
+.menu-panel {
+  min-width: 22rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--wall);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.menu-panel h2 {
+  margin: 0 0 0.75rem;
+  color: var(--forest);
+}
+
+.menu-levels {
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-levels button {
+  width: 100%;
+  margin-bottom: 0.25rem;
+  text-align: left;
+}
+
+.menu-levels button.current {
+  border-color: var(--cursor);
+}
+
+.menu-panel label {
+  display: block;
+  margin-bottom: 0.75rem;
 }

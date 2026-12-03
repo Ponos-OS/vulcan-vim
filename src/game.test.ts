@@ -69,7 +69,7 @@ describe('game', () => {
     expect(animator.pops).toHaveLength(1);
   });
 
-  it('moves to the next level after a delay, then loops around', () => {
+  it('moves to the next level after a delay, then stops on the last', () => {
     const { game, shown, timers } = setup([
       level('1.1', ['@*']),
       level('1.2', ['@*']),
@@ -84,9 +84,9 @@ describe('game', () => {
     expect(shown).toEqual(['1.1', '1.2']);
 
     game.handleKey('l', 1000);
-    timers[1]?.callback();
-    expect(shown).toEqual(['1.1', '1.2', '1.1']);
-    expect(game.collected.size).toBe(0);
+    expect(timers).toHaveLength(1);
+    expect(shown).toEqual(['1.1', '1.2']);
+    expect(game.view.status).toBe('finished');
   });
 
   it('starts the blink cycle when a level begins', () => {
@@ -118,5 +118,144 @@ describe('bumpDirection', () => {
     expect(bumpDirection('k')).toEqual({ x: 0, y: -1 });
     expect(bumpDirection('l')).toEqual({ x: 1, y: 0 });
     expect(bumpDirection('w')).toEqual({ x: 1, y: 0 });
+  });
+});
+
+function npcLevel(id: string, markers: string[]): LevelData {
+  return {
+    ...level(id, markers),
+    legend: { S: { name: 'Scribe', lines: ['Hello.', 'Bye.'] } },
+  };
+}
+
+function listening(levels: LevelData[], startAt?: string) {
+  const calls: string[] = [];
+  const timers: (() => void)[] = [];
+  const animator = createAnimator({ reducedMotion: false });
+  const game = createGame({
+    levels,
+    animator,
+    startAt,
+    renderer: { setLevel: () => {} },
+    now: () => 0,
+    later: (callback) => timers.push(callback),
+    wake: () => {},
+    listener: {
+      levelStarted: (started) => calls.push(`start ${started.id}`),
+      levelCompleted: (done, keystrokes) =>
+        calls.push(`done ${done.id} ${keystrokes}`),
+      changed: () => calls.push('changed'),
+    },
+  });
+  return { game, calls, timers };
+}
+
+describe('game view', () => {
+  it('counts keystrokes against par and remembers the last key', () => {
+    const { game } = setup([level('1.1', ['@  *'])]);
+
+    game.handleKey('l', 0);
+
+    expect(game.view).toMatchObject({
+      levelId: '1.1',
+      keystrokes: 1,
+      par: 1,
+      lastKey: 'l',
+      lastKeyLocked: false,
+      status: 'playing',
+    });
+  });
+
+  it('flags a key the level has not unlocked', () => {
+    const { game } = setup([level('1.1', ['@ *'])]);
+
+    game.handleKey('w', 0);
+    expect(game.view.lastKeyLocked).toBe(true);
+
+    game.handleKey('l', 1);
+    expect(game.view.lastKeyLocked).toBe(false);
+  });
+
+  it('reports a completed level while the next one is pending', () => {
+    const { game } = setup([level('1.1', ['@*']), level('1.2', ['@*'])]);
+
+    game.handleKey('l', 0);
+
+    expect(game.view.status).toBe('complete');
+  });
+});
+
+describe('game listener', () => {
+  it('announces starts, completions and changes', () => {
+    const { game, calls, timers } = listening([
+      level('1.1', ['@*']),
+      level('1.2', ['@*']),
+    ]);
+    expect(calls).toEqual(['start 1.1', 'changed']);
+
+    game.handleKey('l', 0);
+    expect(calls).toContain('done 1.1 1');
+
+    timers[0]?.();
+    expect(calls.at(-2)).toBe('start 1.2');
+  });
+
+  it('resumes at the requested level and ignores an unknown one', () => {
+    const levels = [level('1.1', ['@*']), level('1.2', ['@*'])];
+
+    expect(listening(levels, '1.2').game.level.id).toBe('1.2');
+    expect(listening(levels, '9.9').game.level.id).toBe('1.1');
+  });
+
+  it('goes to any listed level and cancels a pending advance', () => {
+    const { game, timers } = listening([
+      level('1.1', ['@*']),
+      level('1.2', ['@*']),
+      level('1.3', ['@*']),
+    ]);
+    game.handleKey('l', 0);
+
+    game.goTo('1.1');
+    timers[0]?.();
+
+    expect(game.level.id).toBe('1.1');
+    expect(game.view.keystrokes).toBe(0);
+  });
+
+  it('ignores goTo for an unknown level', () => {
+    const { game } = listening([level('1.1', ['@*'])]);
+
+    game.goTo('4.2');
+
+    expect(game.level.id).toBe('1.1');
+  });
+});
+
+describe('npc dialogue', () => {
+  it('opens when the cursor lands on an npc and keeps the same lines', () => {
+    const { game } = setup([npcLevel('1.1', ['@S *'])]);
+
+    game.handleKey('l', 0);
+    expect(game.view.dialogue).toEqual({
+      name: 'Scribe',
+      lines: ['Hello.', 'Bye.'],
+    });
+
+    game.handleKey('l', 1);
+    expect(game.view.dialogue).toBeUndefined();
+
+    game.handleKey('h', 2);
+    game.handleKey('l', 3);
+    expect(game.view.dialogue?.lines).toEqual(['Hello.', 'Bye.']);
+  });
+
+  it('consumes the key that closes it', () => {
+    const { game } = setup([npcLevel('1.1', ['@S *'])]);
+    game.handleKey('l', 0);
+
+    game.handleKey('l', 1);
+
+    expect(game.view.keystrokes).toBe(1);
+    expect(game.layout.start.col).toBe(0);
   });
 });

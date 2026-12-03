@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { shouldPreventDefault, toKey, type KeyEventLike } from './input.ts';
+import {
+  routeKey,
+  shouldPreventDefault,
+  toKey,
+  type KeyEventLike,
+} from './input.ts';
 
 function event(key: string, extra: Partial<KeyEventLike> = {}): KeyEventLike {
   return {
@@ -50,5 +55,27 @@ describe('shouldPreventDefault', () => {
 
     expect(shouldPreventDefault(ctrlD, 'Ctrl-d', () => true)).toBe(true);
     expect(shouldPreventDefault(ctrlD, 'Ctrl-d', () => false)).toBe(false);
+  });
+});
+
+describe('routeKey', () => {
+  it('sends ordinary keys to the game while the menu is closed', () => {
+    expect(routeKey(event('l'), false)).toBe('game');
+    expect(routeKey(event('Escape'), false)).toBe('game');
+  });
+
+  it('toggles the menu on Tab either way', () => {
+    expect(routeKey(event('Tab'), false)).toBe('toggle-menu');
+    expect(routeKey(event('Tab'), true)).toBe('toggle-menu');
+  });
+
+  it('leaves browser Tab shortcuts alone', () => {
+    expect(routeKey(event('Tab', { ctrlKey: true }), false)).toBe('game');
+    expect(routeKey(event('Tab', { altKey: true }), true)).toBe('menu');
+  });
+
+  it('closes the menu on Escape and keeps other keys away from the game', () => {
+    expect(routeKey(event('Escape'), true)).toBe('close-menu');
+    expect(routeKey(event('l'), true)).toBe('menu');
   });
 });

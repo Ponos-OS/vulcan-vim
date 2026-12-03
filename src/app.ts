@@ -3,13 +3,26 @@ import { createAnimator } from './anim/animator.ts';
 import { createEmbers } from './anim/embers.ts';
 import { browserScheduler, createLoop, type FrameResult } from './anim/loop.ts';
 import { createQualityController } from './anim/quality.ts';
-import { createGame } from './game.ts';
+import { stars } from './core/level/stars.ts';
+import { createGame, type Game } from './game.ts';
 import { loadWorld } from './levels/load.ts';
+import { WORLDS } from './levels/worlds.ts';
 import { backdropFor } from './render/backdrop.ts';
 import { readPalette } from './render/palette.ts';
 import { createRenderer } from './render/renderer.ts';
-import { shouldPreventDefault, toKey } from './ui/input.ts';
+import {
+  isUnlocked,
+  recordClear,
+  rename,
+  setCurrent,
+  type SaveData,
+} from './save/save.ts';
+import { createSaveStore, type StorageLike } from './save/store.ts';
+import { createDialogue } from './ui/dialogue.ts';
+import { createHud } from './ui/hud.ts';
+import { routeKey, shouldPreventDefault, toKey } from './ui/input.ts';
 import { detectInputCapabilities, needsKeyboard } from './ui/keyboard.ts';
+import { createMenu } from './ui/menu.ts';
 
 const STAGE_MAX = { width: 1280, height: 720 } as const;
 const STAGE_MARGIN = 32;
@@ -17,6 +30,15 @@ const EMBER_FRAME_MS = 33;
 const MAX_FRAME_DELTA_MS = 100;
 const RESIZE_DEBOUNCE_MS = 150;
 const STARTING_WORLD = 1;
+const SAVED_NOTICE_MS = 2000;
+
+function browserStorage(): StorageLike | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 function showMessage(root: HTMLElement, text: string): void {
   const message = document.createElement('p');
@@ -39,13 +61,117 @@ export async function startApp(root: HTMLElement): Promise<void> {
   const palette = readPalette((name) => rootStyle.getPropertyValue(name));
 
   const canvas = document.createElement('canvas');
-  root.replaceChildren(canvas);
+  const dialogue = createDialogue();
+  const stage = document.createElement('div');
+  stage.className = 'stage';
+  const hud = createHud({
+    onMap: () => openMenu(),
+    onSave: () => saveNow(),
+  });
+  const menu = createMenu({
+    onSelect: (levelId) => {
+      if (!isUnlocked(levelIds, save, levelId)) return;
+      closeMenu();
+      game?.goTo(levelId);
+    },
+    onRename: (name) => {
+      save = rename(save, name);
+      persist();
+      refresh();
+    },
+    onSave: () => saveNow(),
+    onClose: () => closeMenu(),
+  });
+  stage.append(canvas, dialogue.element, menu.element);
+  root.replaceChildren(hud.element, stage);
   const renderer = createRenderer({ canvas, palette, backdrop });
 
   const world = await loadWorld(STARTING_WORLD).catch(() => undefined);
   if (!world) {
     showMessage(root, 'Could not load the levels. Please reload the page.');
     return;
+  }
+
+  const worldLevels = world.levels;
+  const levelIds = worldLevels.map((level) => level.id);
+  const levelNames = new Map(
+    WORLDS.flatMap((entry) => entry.levels).map((entry) => [
+      entry.id,
+      entry.name,
+    ]),
+  );
+  const worldName =
+    WORLDS.find((entry) => entry.number === STARTING_WORLD)?.name ?? '';
+
+  const store = createSaveStore(browserStorage());
+  let save: SaveData = store.load();
+  let unsaved = false;
+  let savedNotice = false;
+  let savedTimer: number | undefined;
+  let game: Game | undefined;
+
+  function persist(): boolean {
+    unsaved = !store.write(save);
+    return !unsaved;
+  }
+
+  function saveNow(): void {
+    if (persist()) {
+      savedNotice = true;
+      window.clearTimeout(savedTimer);
+      savedTimer = window.setTimeout(() => {
+        savedNotice = false;
+        refresh();
+      }, SAVED_NOTICE_MS);
+    }
+    refresh();
+  }
+
+  function notice(status: string): string {
+    if (unsaved) return 'Unsaved: storage unavailable';
+    if (savedNotice) return 'Saved';
+    return status === 'finished' ? 'More levels soon' : '';
+  }
+
+  function refresh(): void {
+    if (!game) return;
+    const view = game.view;
+    hud.update({
+      levelId: view.levelId,
+      levelName: levelNames.get(view.levelId) ?? '',
+      keystrokes: view.keystrokes,
+      par: view.par,
+      lastKey: view.lastKey,
+      lastKeyLocked: view.lastKeyLocked,
+      playerName: save.name,
+      notice: notice(view.status),
+    });
+    dialogue.show(view.dialogue);
+  }
+
+  function openMenu(): void {
+    if (!game) return;
+    const current = game.view.levelId;
+    menu.open({
+      worldName,
+      playerName: save.name,
+      levels: worldLevels.map((level) => ({
+        id: level.id,
+        name: levelNames.get(level.id) ?? '',
+        stars: save.levels[level.id]?.stars ?? 0,
+        locked: !isUnlocked(levelIds, save, level.id),
+        current: level.id === current,
+      })),
+    });
+  }
+
+  function closeMenu(): void {
+    menu.close();
+    loop.request();
+  }
+
+  function resumeAt(): string | undefined {
+    return isUnlocked(levelIds, save, save.current) ? save.current : undefined;
   }
 
   const animator = createAnimator({ reducedMotion });
@@ -58,6 +184,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const delta = Math.min(now - lastFrameAt, MAX_FRAME_DELTA_MS);
     lastFrameAt = now;
 
+    const current = game;
+    if (!current) return { animating: false };
+
     const animating = animator.update(now);
     if (animating && wasAnimating) quality.record(delta);
     wasAnimating = animating;
@@ -67,8 +196,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
       cursor: animator.cursor,
       bumpOffset: animator.bumpOffset,
       pops: animator.pops,
-      collected: game.collected,
-      cursorVisible: reducedMotion || cursorVisible(now, game.lastInputAt),
+      collected: current.collected,
+      cursorVisible: reducedMotion || cursorVisible(now, current.lastInputAt),
       embers: embers.particles,
     });
 
@@ -78,7 +207,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (reducedMotion) return { animating: false };
     return {
       animating: false,
-      wakeInMs: msToNextBlinkEdge(now, game.lastInputAt) + 1,
+      wakeInMs: msToNextBlinkEdge(now, current.lastInputAt) + 1,
     };
   }
 
@@ -87,14 +216,30 @@ export async function startApp(root: HTMLElement): Promise<void> {
   function fitStage(): void {
     renderer.resize(
       Math.min(window.innerWidth - STAGE_MARGIN, STAGE_MAX.width),
-      Math.min(window.innerHeight - STAGE_MARGIN, STAGE_MAX.height),
+      Math.min(
+        window.innerHeight - STAGE_MARGIN - hud.element.offsetHeight,
+        STAGE_MAX.height,
+      ),
       Math.min(window.devicePixelRatio, 2),
     );
   }
   fitStage();
 
-  const game = createGame({
+  game = createGame({
     levels: world.levels,
+    startAt: resumeAt(),
+    listener: {
+      levelStarted: (level) => {
+        save = setCurrent(save, level.id);
+        persist();
+      },
+      levelCompleted: (level, keystrokes) => {
+        const par = game?.view.par ?? keystrokes;
+        save = recordClear(save, level.id, keystrokes, stars(keystrokes, par));
+        persist();
+      },
+      changed: refresh,
+    },
     animator,
     renderer,
     now: () => performance.now(),
@@ -102,11 +247,25 @@ export async function startApp(root: HTMLElement): Promise<void> {
     wake: () => loop.request(),
   });
 
+  refresh();
+  fitStage();
+
   window.addEventListener('keydown', (event) => {
+    const route = routeKey(event, menu.isOpen);
+    if (route === 'toggle-menu' || route === 'close-menu') {
+      event.preventDefault();
+      if (route === 'toggle-menu' && !menu.isOpen) openMenu();
+      else closeMenu();
+      return;
+    }
+    if (route === 'menu') return;
     const key = toKey(event);
     if (key === undefined) return;
-    if (shouldPreventDefault(event, key, game.allows)) event.preventDefault();
-    game.handleKey(key, performance.now());
+    const current = game;
+    if (!current) return;
+    if (shouldPreventDefault(event, key, current.allows))
+      event.preventDefault();
+    current.handleKey(key, performance.now());
   });
 
   let resizeTimer: number | undefined;

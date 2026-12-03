@@ -1,0 +1,70 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi } from 'vitest';
+
+import { createHud, type HudView } from './hud.ts';
+
+const view: HudView = {
+  levelId: '1.2',
+  levelName: 'Down the Page',
+  keystrokes: 7,
+  par: 8,
+  lastKey: 'j',
+  lastKeyLocked: false,
+  playerName: 'Ada',
+  notice: '',
+};
+
+describe('hud', () => {
+  it('shows the level, counter, last key and player', () => {
+    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+
+    hud.update(view);
+
+    const text = hud.element.textContent;
+    expect(text).toContain('1.2 Down the Page');
+    expect(text).toContain('7 / 8');
+    expect(text).toContain('Ada');
+    expect(hud.element.querySelector('kbd')?.textContent).toBe('j');
+  });
+
+  it('hides the keycap before any key and marks a locked key', () => {
+    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const keycap = hud.element.querySelector('kbd') as HTMLElement;
+
+    hud.update({ ...view, lastKey: undefined });
+    expect(keycap.hidden).toBe(true);
+
+    hud.update({ ...view, lastKey: 'w', lastKeyLocked: true });
+    expect(keycap.hidden).toBe(false);
+    expect(keycap.classList.contains('locked')).toBe(true);
+
+    hud.update(view);
+    expect(keycap.classList.contains('locked')).toBe(false);
+  });
+
+  it('shows a notice', () => {
+    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+
+    hud.update({ ...view, notice: 'Saved' });
+
+    expect(hud.element.querySelector('[role=status]')?.textContent).toBe(
+      'Saved',
+    );
+  });
+
+  it('calls the handlers and drops focus after a click', () => {
+    const onMap = vi.fn();
+    const onSave = vi.fn();
+    const hud = createHud({ onMap, onSave });
+    document.body.append(hud.element);
+    const [map, save] = [...hud.element.querySelectorAll('button')];
+
+    map?.focus();
+    map?.click();
+    save?.click();
+
+    expect(onMap).toHaveBeenCalledOnce();
+    expect(onSave).toHaveBeenCalledOnce();
+    expect(document.activeElement).not.toBe(map);
+  });
+});
