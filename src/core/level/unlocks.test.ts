@@ -31,3 +31,34 @@ describe('allowedKeys', () => {
     expect([...allowedKeys(levels, 2)].sort()).toEqual(['h', 'j']);
   });
 });
+
+describe('allowedKeys across worlds', () => {
+  const worlds = [
+    level('1.1', ['h', 'j', 'k', 'l']),
+    level('2.1', ['w'], ['l']),
+    level('2.2', ['b']),
+    level('3.1', ['$'], ['l', 'w']),
+  ];
+
+  it('carries earlier worlds keys into later worlds', () => {
+    expect([...allowedKeys(worlds, 2)].sort()).toEqual([
+      'b',
+      'h',
+      'j',
+      'k',
+      'l',
+      'w',
+    ]);
+  });
+
+  it('applies a lock only to its own level', () => {
+    expect([...allowedKeys(worlds, 1)].sort()).toEqual(['h', 'j', 'k', 'w']);
+    expect([...allowedKeys(worlds, 3)].sort()).toEqual([
+      '$',
+      'b',
+      'h',
+      'j',
+      'k',
+    ]);
+  });
+});

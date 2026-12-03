@@ -4,19 +4,28 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMenu, nextFocusIndex, type MenuModel } from './menu.ts';
 
 const model: MenuModel = {
-  worldName: 'Sun',
   playerName: 'Ada',
-  levels: [
-    { id: '1.1', name: 'First', stars: 3, locked: false, current: false },
-    { id: '1.2', name: 'Second', stars: 0, locked: false, current: true },
-    { id: '1.3', name: 'Third', stars: 0, locked: true, current: false },
+  worlds: [
     {
-      id: '1.4',
-      name: 'Fourth',
-      stars: 3,
-      time: 24500,
-      locked: false,
-      current: false,
+      name: 'Sun',
+      levels: [
+        { id: '1.1', name: 'First', stars: 3, locked: false, current: false },
+        { id: '1.2', name: 'Second', stars: 0, locked: false, current: true },
+        { id: '1.3', name: 'Third', stars: 0, locked: true, current: false },
+      ],
+    },
+    {
+      name: 'Mercury',
+      levels: [
+        {
+          id: '2.1',
+          name: 'Fourth',
+          stars: 3,
+          time: 24500,
+          locked: false,
+          current: false,
+        },
+      ],
     },
   ],
 };
@@ -68,9 +77,20 @@ describe('menu', () => {
       '★★★ 1.1 First',
       '☆☆☆ 1.2 Second',
       '🔒 1.3 Third',
-      '★★★ 1.4 Fourth  0:24.5',
+      '★★★ 2.1 Fourth  0:24.5',
     ]);
     expect((buttons[2] as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('groups the levels under a heading per world', () => {
+    const { menu } = setup();
+
+    menu.open(model);
+
+    expect(
+      [...menu.element.querySelectorAll('h2')].map((h) => h.textContent),
+    ).toEqual(['Sun', 'Mercury']);
+    expect(menu.element.querySelectorAll('ul')).toHaveLength(2);
   });
 
   it('focuses the current level on open', () => {
@@ -105,7 +125,7 @@ describe('menu', () => {
 
     press('ArrowDown');
     press('ArrowDown');
-    expect(document.activeElement?.textContent).toContain('1.4');
+    expect(document.activeElement?.textContent).toContain('2.1');
 
     press('ArrowDown');
     expect(document.activeElement?.tagName).toBe('INPUT');

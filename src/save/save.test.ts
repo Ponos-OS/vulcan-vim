@@ -105,6 +105,16 @@ describe('isUnlocked', () => {
     expect(isUnlocked(ids, save, '1.3')).toBe(false);
   });
 
+  it('opens the first level of the next world after the last of the previous', () => {
+    const across = ['1.6', '1.7', '2.1', '2.2'];
+    const save = recordClear(newSave(), '1.6', 5, 3);
+
+    expect(isUnlocked(across, save, '2.1')).toBe(false);
+    expect(isUnlocked(across, recordClear(save, '1.7', 5, 3), '2.1')).toBe(
+      true,
+    );
+  });
+
   it('rejects unknown levels', () => {
     expect(isUnlocked(ids, newSave(), '9.9')).toBe(false);
   });

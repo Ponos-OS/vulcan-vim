@@ -9,9 +9,13 @@ export interface MenuLevel {
   readonly current: boolean;
 }
 
-export interface MenuModel {
-  readonly worldName: string;
+export interface MenuWorld {
+  readonly name: string;
   readonly levels: readonly MenuLevel[];
+}
+
+export interface MenuModel {
+  readonly worlds: readonly MenuWorld[];
   readonly playerName: string;
 }
 
@@ -70,26 +74,30 @@ export function createMenu(handlers: MenuHandlers): Menu {
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Menu');
 
-    const title = document.createElement('h2');
-    title.textContent = model.worldName;
-
-    const list = document.createElement('ul');
-    list.className = 'menu-levels';
-    for (const level of model.levels) {
-      const item = document.createElement('li');
-      const choose = document.createElement('button');
-      choose.type = 'button';
-      choose.disabled = level.locked;
-      choose.classList.toggle('current', level.current);
-      const label = `${level.locked ? '🔒' : starsText(level.stars)} ${level.id} ${level.name}`;
-      choose.textContent =
-        level.time === undefined
-          ? label
-          : `${label}  ${formatTime(level.time)}`;
-      choose.addEventListener('click', () => handlers.onSelect(level.id));
-      item.append(choose);
-      list.append(item);
-    }
+    const sections = model.worlds.map((world) => {
+      const section = document.createElement('section');
+      const title = document.createElement('h2');
+      title.textContent = world.name;
+      const list = document.createElement('ul');
+      list.className = 'menu-levels';
+      for (const level of world.levels) {
+        const item = document.createElement('li');
+        const choose = document.createElement('button');
+        choose.type = 'button';
+        choose.disabled = level.locked;
+        choose.classList.toggle('current', level.current);
+        const label = `${level.locked ? '🔒' : starsText(level.stars)} ${level.id} ${level.name}`;
+        choose.textContent =
+          level.time === undefined
+            ? label
+            : `${label}  ${formatTime(level.time)}`;
+        choose.addEventListener('click', () => handlers.onSelect(level.id));
+        item.append(choose);
+        list.append(item);
+      }
+      section.append(title, list);
+      return section;
+    });
 
     const label = document.createElement('label');
     label.textContent = 'Player name ';
@@ -108,7 +116,7 @@ export function createMenu(handlers: MenuHandlers): Menu {
     save.textContent = 'Save';
     save.addEventListener('click', () => handlers.onSave());
 
-    panel.append(title, list, label, save);
+    panel.append(...sections, label, save);
     element.replaceChildren(panel);
   }
 

@@ -1,0 +1,202 @@
+{
+  "world": 2,
+  "levels": [
+    {
+      "id": "2.1",
+      "introduces": ["w"],
+      "lock": ["l"],
+      "text": [
+        "                                          ",
+        "words are the stones of this broken bridge"
+      ],
+      "markers": [
+        "S                                         ",
+        "@                                   *     "
+      ],
+      "legend": {
+        "S": {
+          "name": "Bridge Keeper",
+          "lines": [
+            "This bridge is broken into words. Stepping one letter at a time takes forever.",
+            "Press w to jump to the start of the next word."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "wwwwwww"
+    },
+    {
+      "id": "2.2",
+      "introduces": ["b"],
+      "lock": ["h"],
+      "text": [
+        "now walk back across the bridge one word at a time",
+        "                                                  "
+      ],
+      "markers": [
+        "*                                             @   ",
+        "                                              S   "
+      ],
+      "legend": {
+        "S": {
+          "name": "Bridge Keeper",
+          "lines": [
+            "Now the way back. h is gone, but b jumps to the start of the previous word.",
+            "Think of it as w in reverse."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "bbbbbbbbbb"
+    },
+    {
+      "id": "2.3",
+      "introduces": [],
+      "text": [
+        "the sun burns hot on this small rock",
+        "every word here is a little stone   ",
+        "hop along them all without stopping "
+      ],
+      "markers": [
+        "@   o   o     o      o          o   ",
+        "o          o       o        o       ",
+        "o   o     o    o   o       o        "
+      ],
+      "goal": { "kind": "collect" },
+      "par": "jbbbjwwwwwwwbkbbkwbb"
+    },
+    {
+      "id": "2.4",
+      "introduces": ["e", "ge"],
+      "lock": ["l", "w"],
+      "text": [
+        "                             ",
+        "ends of words are the targets"
+      ],
+      "markers": [
+        "S                            ",
+        "@                           *"
+      ],
+      "rooms": [
+        {
+          "text": ["go back one word end at a time"],
+          "markers": [" *                           @"]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Edge Walker",
+          "lines": [
+            "Sometimes you need the last letter of a word. Press e to jump to the end of the word.",
+            "ge goes back to the end of the previous word."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "eeeeeegebbbbbge"
+    },
+    {
+      "id": "2.5",
+      "introduces": ["W", "B", "E", "gE"],
+      "lock": ["l", "h", "w", "b", "e", "ge"],
+      "text": [
+        "                                ",
+        "let x = foo.bar(baz, qux).run();"
+      ],
+      "markers": [
+        "S                               ",
+        "@                    *          "
+      ],
+      "rooms": [
+        {
+          "text": ["let x = foo.bar(baz, qux).run();"],
+          "markers": ["    *                          @"]
+        },
+        {
+          "text": ["print(a.b, c.d); done"],
+          "markers": ["@                   *"]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Crater Mapper",
+          "lines": [
+            "Punctuation splits words into many small hops. Capital W, B and E treat anything between spaces as one word.",
+            "gE is the capital ge."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "WWWWBBBBWWW"
+    },
+    {
+      "id": "2.6",
+      "introduces": [],
+      "lock": ["l"],
+      "text": [
+        "                                  ",
+        "follow the words back to the light",
+        "                                  ",
+        "and then turn around and go again ",
+        "                                  ",
+        "until the last word lights the way"
+      ],
+      "markers": [
+        "S                                 ",
+        "@                                 ",
+        "############################# ####",
+        "                                  ",
+        " #################################",
+        "                               *  "
+      ],
+      "legend": {
+        "S": {
+          "name": "Light Seeker",
+          "lines": [
+            "The way back to the light winds around. Mix everything you know.",
+            "l is locked, so lean on w and b."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "wwwwwwjjwjwwwwww"
+    },
+    {
+      "id": "2.7",
+      "introduces": [],
+      "timed": true,
+      "text": [
+        "one two three four five six seven",
+        "a b c d e f g h                  "
+      ],
+      "markers": [
+        "@       o          o        o    ",
+        "  o   o   o                      "
+      ],
+      "rooms": [
+        {
+          "text": [
+            "crater edges are sharp and bright",
+            "dash across them all today       "
+          ],
+          "markers": [
+            "@            o         o         ",
+            "     o           o               "
+          ]
+        },
+        {
+          "text": [
+            "last run of the mercury day is here",
+            "sprint to the finish line now      "
+          ],
+          "markers": [
+            "@        o      o           o      ",
+            "       o      o           o        "
+          ]
+        }
+      ],
+      "goal": { "kind": "collect" },
+      "par": "jbwwwwwwkbwwjwwwkwbbjwwwwwkwbbbb"
+    }
+  ]
+}

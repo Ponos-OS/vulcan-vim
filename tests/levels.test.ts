@@ -14,6 +14,26 @@ function readWorld(number: number): WorldFile {
   return JSON.parse(readFileSync(url, 'utf8'));
 }
 
+const FIND_COMMANDS = new Set(['f', 'F', 't', 'T']);
+
+function commandsIn(keys: readonly string[]): string[] {
+  const commands: string[] = [];
+  for (let i = 0; i < keys.length; i++) {
+    const key = keys[i] as string;
+    if (FIND_COMMANDS.has(key)) {
+      commands.push(key);
+      i++;
+    } else if (key === 'g') {
+      commands.push(`g${keys[++i]}`);
+    } else {
+      commands.push(key);
+    }
+  }
+  return commands;
+}
+
+const joined = WORLDS.flatMap((world) => readWorld(world.number).levels);
+
 describe.each(WORLDS)('world $number ($name)', (world) => {
   const file = readWorld(world.number);
   const levels = file.levels;
@@ -25,14 +45,24 @@ describe.each(WORLDS)('world $number ($name)', (world) => {
     expect(file.world).toBe(world.number);
   });
 
-  it.each(levels.map((level, index) => [level.id, level, index] as const))(
+  it.each(levels.map((level) => [level.id, level] as const))(
     'level %s is valid and its par solution completes it in exactly par keystrokes',
-    (_id, level, index) => {
+    (_id, level) => {
       expect(validateLevel(level)).toEqual([]);
 
       const keys = parseKeys(level.par);
-      const allowed = allowedKeys(levels, index);
-      expect(keys.filter((key) => !allowed.has(key))).toEqual([]);
+      const allowed = allowedKeys(
+        joined,
+        joined.findIndex((candidate) => candidate.id === level.id),
+      );
+      expect(commandsIn(keys).filter((cmd) => !allowed.has(cmd))).toEqual([]);
+      if (level.introduces.length > 0) {
+        const used = commandsIn(keys);
+        expect(
+          level.introduces.some((cmd) => used.includes(cmd)),
+          'par never uses a key this level introduces',
+        ).toBe(true);
+      }
 
       let session = startLevel(level, allowed);
       const events: string[] = [];

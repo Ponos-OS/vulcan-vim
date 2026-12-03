@@ -381,3 +381,20 @@ describe('chase in the game', () => {
     expect(game.view.caught).toBe(false);
   });
 });
+
+describe('backdrop world', () => {
+  it('tells the renderer which world each level belongs to', () => {
+    const worlds: number[] = [];
+    createGame({
+      levels: [level('1.1', ['@*']), level('2.1', ['@*'])],
+      animator: createAnimator({ reducedMotion: false }),
+      startAt: '2.1',
+      renderer: { setLevel: (_room, _layout, world) => worlds.push(world) },
+      now: () => 0,
+      later: () => {},
+      wake: () => {},
+    });
+
+    expect(worlds).toEqual([2]);
+  });
+});

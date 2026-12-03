@@ -4,7 +4,7 @@ import { cellKey } from '../core/buffer.ts';
 import type { LevelData, LevelLayout } from '../core/level/types.ts';
 import { backingSize } from './backing-size.ts';
 import { buildAtlas, glyphRect } from './atlas.ts';
-import type { Backdrop } from './backdrop.ts';
+import { backdropFor, type Backdrop } from './backdrop.ts';
 import {
   cellSizeFor,
   fitFontPx,
@@ -42,7 +42,11 @@ export interface SceneFrame {
 }
 
 export interface Renderer {
-  setLevel(level: Pick<LevelData, 'text'>, layout: LevelLayout): void;
+  setLevel(
+    level: Pick<LevelData, 'text'>,
+    layout: LevelLayout,
+    world: number,
+  ): void;
   resize(width: number, height: number, devicePixelRatio: number): void;
   draw(frame: SceneFrame): void;
 }
@@ -65,22 +69,26 @@ interface Geometry {
 export function createRenderer(options: {
   canvas: HTMLCanvasElement;
   palette: Palette;
-  backdrop: Backdrop;
 }): Renderer {
-  const { canvas, palette, backdrop } = options;
+  const { canvas } = options;
   const ctx = context(canvas);
   const ratios: FontRatios = measureFontRatios(ctx, FONT_FAMILY);
-  const colours = COLOURS.map((name) => palette[name]);
+  let backdrop: Backdrop = backdropFor(1);
+  let palette: Palette = { ...options.palette, surface: backdrop.surface };
+  let colours = COLOURS.map((name) => palette[name]);
 
   let room: Room | undefined;
   let stage: { width: number; height: number; ratio: number } | undefined;
   let geometry: Geometry | undefined;
-  let atlasCache: { fontPx: number; atlas: HTMLCanvasElement } | undefined;
+  let atlasCache:
+    | { fontPx: number; surface: string; atlas: HTMLCanvasElement }
+    | undefined;
 
   function atlasFor(fontPx: number, cell: CellSize): HTMLCanvasElement {
-    if (atlasCache?.fontPx === fontPx) return atlasCache.atlas;
+    if (atlasCache?.fontPx === fontPx && atlasCache.surface === palette.surface)
+      return atlasCache.atlas;
     const atlas = buildAtlas(cell, fontPx, FONT_FAMILY, colours);
-    atlasCache = { fontPx, atlas };
+    atlasCache = { fontPx, surface: palette.surface, atlas };
     return atlas;
   }
 
@@ -220,12 +228,10 @@ export function createRenderer(options: {
       g.originY + row * g.cell.height,
     ];
 
-    if (layout.goal) {
-      glyph(ctx, g, 'magic', '*', ...at(layout.goal.col, layout.goal.row));
-    }
+    if (layout.goal) mark(g, 'magic', '*', layout.goal, text);
     for (const coin of layout.coins) {
       if (frame.collected.has(cellKey(coin.row, coin.col))) continue;
-      glyph(ctx, g, 'treasure', 'o', ...at(coin.col, coin.row));
+      mark(g, 'treasure', 'o', coin, text);
     }
     for (const [letter, npc] of layout.npcs) {
       glyph(ctx, g, 'teal', letter, ...at(npc.col, npc.row));
@@ -238,6 +244,27 @@ export function createRenderer(options: {
     drawPops(frame.pops, g);
     drawCursor(frame, g, text);
     drawEmbers(frame.embers, g);
+  }
+
+  function mark(
+    g: Geometry,
+    colour: ColourName,
+    symbol: string,
+    cell: { row: number; col: number },
+    text: readonly string[],
+  ): void {
+    const [x, y] = [
+      g.originX + cell.col * g.cell.width,
+      g.originY + cell.row * g.cell.height,
+    ];
+    const letter = text[cell.row]?.[cell.col];
+    if (letter === undefined || letter === ' ') {
+      glyph(ctx, g, colour, symbol, x, y);
+      return;
+    }
+    ctx.fillStyle = palette.surface;
+    ctx.fillRect(Math.round(x), Math.round(y), g.cell.width, g.cell.height);
+    glyph(ctx, g, colour, letter, x, y);
   }
 
   function drawPops(pops: readonly Pop[], g: Geometry): void {
@@ -295,7 +322,10 @@ export function createRenderer(options: {
   }
 
   return {
-    setLevel(level, layout) {
+    setLevel(level, layout, world) {
+      backdrop = backdropFor(world);
+      palette = { ...options.palette, surface: backdrop.surface };
+      colours = COLOURS.map((name) => palette[name]);
       room = { text: level.text, layout };
       prepare();
     },

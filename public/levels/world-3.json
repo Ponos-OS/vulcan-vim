@@ -1,0 +1,292 @@
+{
+  "world": 3,
+  "levels": [
+    {
+      "id": "3.1",
+      "introduces": ["0", "^", "$"],
+      "lock": ["l", "h", "w", "b", "e", "W", "B", "E", "ge", "gE"],
+      "text": [
+        "                                                           ",
+        "    the long line runs far past the right edge of the cliff"
+      ],
+      "markers": [
+        "                    S                                      ",
+        "                    @                                     *"
+      ],
+      "rooms": [
+        {
+          "text": [
+            "                                                           ",
+            "    the long line runs far past the right edge of the cliff"
+          ],
+          "markers": [
+            "                              T                            ",
+            "*                             @                            "
+          ]
+        },
+        {
+          "text": [
+            "                                                           ",
+            "    the long line runs far past the right edge of the cliff"
+          ],
+          "markers": [
+            "                              U                            ",
+            "    *                         @                            "
+          ]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Cliff Surveyor",
+          "lines": [
+            "The line is long, and your usual keys are gone. Press $ to jump to the end of the line."
+          ]
+        },
+        "T": {
+          "name": "Cliff Surveyor",
+          "lines": [
+            "Now the other way. Press 0 to jump to the very start of the line."
+          ]
+        },
+        "U": {
+          "name": "Cliff Surveyor",
+          "lines": [
+            "This line starts with spaces, and your goal is the first letter, not the blank before it.",
+            "0 would stop on a space. Press ^ to jump to the first letter instead."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "$0^"
+    },
+    {
+      "id": "3.2",
+      "introduces": ["f", "F"],
+      "lock": ["l", "h", "w", "b", "e", "W", "B", "E", "ge", "gE"],
+      "text": [
+        "                                           ",
+        "the quick brown fox jumps over the lazy dog"
+      ],
+      "markers": [
+        "S                                          ",
+        "@                                    *     "
+      ],
+      "rooms": [
+        {
+          "text": ["the quick brown fox jumps over the lazy dog"],
+          "markers": ["    *                                     @"]
+        },
+        {
+          "text": ["a quiet kite flies over cold white peaks"],
+          "markers": ["@                                  *    "]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Leaper",
+          "lines": [
+            "Press f and then a character to jump straight to the next one of that character on the line.",
+            "F does the same, backwards."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "fzFqfp"
+    },
+    {
+      "id": "3.3",
+      "introduces": ["t", "T"],
+      "lock": [
+        "l",
+        "h",
+        "w",
+        "b",
+        "e",
+        "W",
+        "B",
+        "E",
+        "ge",
+        "gE",
+        "0",
+        "^",
+        "$",
+        "f",
+        "F"
+      ],
+      "text": [
+        "                                          ",
+        "the bridge ends just before the cliff edge"
+      ],
+      "markers": [
+        "S                                         ",
+        "@                              *          "
+      ],
+      "rooms": [
+        {
+          "text": ["the bridge ends just before the cliff edge"],
+          "markers": ["     *                                   @"]
+        },
+        {
+          "text": ["stop short of the quiet ridge ahead"],
+          "markers": ["@                *                 "]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Hopper",
+          "lines": [
+            "Sometimes you want to stop just before something. t then a character lands one cell short of it.",
+            "T does the same, backwards."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "tcTnTbtq"
+    },
+    {
+      "id": "3.4",
+      "introduces": [],
+      "text": [
+        "the cliffs of venus rise in pale sharp ledges above the clouds"
+      ],
+      "markers": [
+        "@o   o  o     o oo  o       o             o    o o           o"
+      ],
+      "goal": { "kind": "collect" },
+      "par": "ltsfp$FvFbFgFuhwbFl"
+    },
+    {
+      "id": "3.5",
+      "introduces": [";", ","],
+      "lock": [
+        "l",
+        "h",
+        "w",
+        "b",
+        "e",
+        "W",
+        "B",
+        "E",
+        "ge",
+        "gE",
+        "0",
+        "^",
+        "$"
+      ],
+      "text": ["                       ", "x.x.x.x.x.x.x.x.x.x.x.x"],
+      "markers": ["S                      ", "@             *        "],
+      "rooms": [
+        {
+          "text": ["x.x.x.x.x.x.x.x.x.x.x.x"],
+          "markers": ["      *               @"]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Echo",
+          "lines": [
+            "Your goal is the purple x. Press f then x to jump to the next x on the line.",
+            "Now press ; to repeat that jump again and again until you land on it. If you go too far, press , to jump back one."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "fx;;;;;;Fx;;;;;;;"
+    },
+    {
+      "id": "3.6",
+      "introduces": [],
+      "lock": ["l", "h", "0", "^", "$"],
+      "text": [
+        "                                                      ",
+        "rope(plank1, plank2); bridge.cross(anchor, hook); done"
+      ],
+      "markers": [
+        "S                                                     ",
+        "@                                          *          "
+      ],
+      "rooms": [
+        {
+          "text": ["if (rope.taut()) { bridge.cross(a, b); }"],
+          "markers": ["@                                      *"]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Rope Walker",
+          "lines": [
+            "A rope bridge needs more than one trick. Hop by word with w, then jump to a character with f.",
+            "l, h, 0, ^ and $ are gone."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "frWf}"
+    },
+    {
+      "id": "3.7",
+      "introduces": [],
+      "lock": ["l"],
+      "text": [
+        "                                          ",
+        "carry on across the cinder clouds of venus",
+        "                                          ",
+        "then turn back along the lower ledge again",
+        "                                          ",
+        "at last the final ledge ends in a bright z"
+      ],
+      "markers": [
+        "S                                         ",
+        "@                                         ",
+        "######################################### ",
+        "                                          ",
+        " #########################################",
+        "                                         *"
+      ],
+      "rooms": [
+        {
+          "text": [
+            "go ahead and jump to the gap, then drop down",
+            "                                            ",
+            "and now go back to the start of the line    "
+          ],
+          "markers": [
+            "@                                           ",
+            "############################ ###############",
+            "*                                           "
+          ]
+        }
+      ],
+      "legend": {
+        "S": {
+          "name": "Cinder Guide",
+          "lines": [
+            "Everything you learned is useful here, and l is locked.",
+            "Use $ and 0 for the long ways, and f for the last stretch."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "$jjwj$f,jj0"
+    },
+    {
+      "id": "3.8",
+      "introduces": [],
+      "timed": true,
+      "text": ["ledges of cinder and ash fall away below"],
+      "markers": ["@                    o   o          o  o"],
+      "rooms": [
+        {
+          "text": ["every gap here is a jump of faith, so jump"],
+          "markers": ["@            o    o o                    o"]
+        },
+        {
+          "text": ["venus glows through the haze at the finish"],
+          "markers": ["@                            o    o      o"]
+        }
+      ],
+      "goal": { "kind": "collect" },
+      "par": "$FeFfbfjb$Fe$geFa"
+    }
+  ]
+}

@@ -509,6 +509,36 @@ Levels 1.5 to 1.7 finish World 1. Counts, real-time hazards, a post-level par di
 - Unit tests for multi-room play and room changes, the stopwatch, the chase rule (movement, walls, catch and restart), the save and layout validation of the new fields, and the extended par replay for every authored level.
 - A real-browser run of 1.5 to 1.7.
 
+### Worlds 2 and 3 content
+
+Mercury and Venus: every level of the two tables except the Bosses (2.8 The Splitter, 3.9 The Fall). Both Bosses need a board that changes during play, so they get their own piece. New goal kinds, Mastery data and non-ASCII text (the font atlas is ASCII only) are not part of it.
+
+#### Several worlds
+
+- The world table lists Mercury and Venus with all their levels, the unauthored Bosses included. The app loads every world in the table in parallel and joins their authored levels into one ordered list.
+- Allowed keys are computed over that joined list, so World 2 starts with `hjkl` and World 3 also has the World 2 keys. The `lock` rule is unchanged.
+- A level is unlocked when the previous authored level in the joined order is cleared, so 2.1 opens after 1.7 and 3.1 opens after 2.7 until 2.8 is authored. Adding a Boss later changes nothing.
+- The menu is one list with a heading per world. Arrow keys move through it without caring about the headings. The saved `current` level already works across worlds.
+- Each world has a backdrop: Mercury is a scorched grey-brown and Venus a yellow haze. The renderer picks the backdrop from the level's world, and the board colour and the glyph atlas follow it, so the cursor and the gameplay colours stay the same everywhere.
+
+#### Forcing the new key
+
+- Intro rooms lock the slow keys with the existing `lock` field, so only the new key can cross the room. Practice, Puzzle and Gauntlet rooms keep every key and rely on tight pars, so the slow way costs stars.
+- Locks per level: 2.1 `l`; 2.2 `h`; 2.4 `l` `w`; 2.5 `l` `h` `w` `b` `e` `ge`; 2.6 `l`; 3.1 and 3.2 every horizontal motion from Worlds 1 and 2 (`l` `h` `w` `b` `e` `W` `B` `E` `ge` `gE`); 3.3 the same plus `f` `F` and `0` `^` `$`; 3.5 the same except `f` `F`; 3.6 `l` `h` `0` `^` `$`; 3.7 `l`. The Practice and Gauntlet rooms lock nothing.
+- A marked cell that sits on a letter keeps the letter and shows it in the marker's colour (Magic for the exit, Treasure for a coin), so a goal or coin on a word does not cover the text. On a blank cell the marker's own glyph is drawn.
+- Every par is found by searching the real engine for the shortest key sequence the level allows, so it is never a guess.
+
+#### Levels
+
+- No new goal kinds. The levels use `reach`, `collect`, rooms and `timed`, with real ASCII sentences in the text layer and the markers on word starts, word ends and characters.
+- 2.1 to 2.7 follow the World 2 table and 3.1 to 3.8 follow the World 3 table. 3.7 reviews worlds 1 to 3 with `l` locked.
+
+#### Testing
+
+- The par replay covers every new level. Each Intro's par must use at least one key the level introduces.
+- Unit tests for allowed keys across worlds, the unlock chain, the menu headings and the backdrop choice per world.
+- A real-browser run through 2.1 and 3.1.
+
 ## Rendering, Animation & Performance
 
 ### Platform

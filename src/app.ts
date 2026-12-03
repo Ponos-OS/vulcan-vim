@@ -7,7 +7,6 @@ import { stars } from './core/level/stars.ts';
 import { createGame, type Game, type GameView } from './game.ts';
 import { loadWorld } from './levels/load.ts';
 import { WORLDS } from './levels/worlds.ts';
-import { backdropFor } from './render/backdrop.ts';
 import { readPalette } from './render/palette.ts';
 import { createRenderer } from './render/renderer.ts';
 import {
@@ -30,7 +29,6 @@ const STAGE_MARGIN = 32;
 const EMBER_FRAME_MS = 33;
 const MAX_FRAME_DELTA_MS = 100;
 const RESIZE_DEBOUNCE_MS = 150;
-const STARTING_WORLD = 1;
 const SAVED_NOTICE_MS = 2000;
 const STOPWATCH_REFRESH_MS = 100;
 
@@ -56,9 +54,6 @@ export async function startApp(root: HTMLElement): Promise<void> {
   }
 
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const backdrop = backdropFor(STARTING_WORLD);
-  const style = document.documentElement.style;
-  style.setProperty('--surface', backdrop.surface);
   const rootStyle = getComputedStyle(document.documentElement);
   const palette = readPalette((name) => rootStyle.getPropertyValue(name));
 
@@ -86,24 +81,25 @@ export async function startApp(root: HTMLElement): Promise<void> {
   });
   stage.append(canvas, dialogue.element, menu.element);
   root.replaceChildren(hud.element, stage);
-  const renderer = createRenderer({ canvas, palette, backdrop });
+  const renderer = createRenderer({ canvas, palette });
 
-  const world = await loadWorld(STARTING_WORLD).catch(() => undefined);
-  if (!world) {
+  const worldFiles = await Promise.all(
+    WORLDS.map((entry) => loadWorld(entry.number)),
+  ).catch(() => undefined);
+  if (!worldFiles) {
     showMessage(root, 'Could not load the levels. Please reload the page.');
     return;
   }
 
-  const worldLevels = world.levels;
-  const levelIds = worldLevels.map((level) => level.id);
+  const loadedWorlds = worldFiles;
+  const allLevels = loadedWorlds.flatMap((file) => file.levels);
+  const levelIds = allLevels.map((level) => level.id);
   const levelNames = new Map(
     WORLDS.flatMap((entry) => entry.levels).map((entry) => [
       entry.id,
       entry.name,
     ]),
   );
-  const worldName =
-    WORLDS.find((entry) => entry.number === STARTING_WORLD)?.name ?? '';
 
   const store = createSaveStore(browserStorage());
   let save: SaveData = store.load();
@@ -169,15 +165,17 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (!game) return;
     const current = game.view.levelId;
     menu.open({
-      worldName,
       playerName: save.name,
-      levels: worldLevels.map((level) => ({
-        id: level.id,
-        name: levelNames.get(level.id) ?? '',
-        stars: save.levels[level.id]?.stars ?? 0,
-        time: save.levels[level.id]?.time,
-        locked: !isUnlocked(levelIds, save, level.id),
-        current: level.id === current,
+      worlds: loadedWorlds.map((file) => ({
+        name: WORLDS.find((entry) => entry.number === file.world)?.name ?? '',
+        levels: file.levels.map((level) => ({
+          id: level.id,
+          name: levelNames.get(level.id) ?? '',
+          stars: save.levels[level.id]?.stars ?? 0,
+          time: save.levels[level.id]?.time,
+          locked: !isUnlocked(levelIds, save, level.id),
+          current: level.id === current,
+        })),
       })),
     });
   }
@@ -244,7 +242,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
   fitStage();
 
   game = createGame({
-    levels: world.levels,
+    levels: allLevels,
     startAt: resumeAt(),
     listener: {
       levelStarted: (level) => {

@@ -146,6 +146,9 @@ input:focus-visible {
 }
 
 .menu-panel {
+  box-sizing: border-box;
+  max-height: 92%;
+  overflow-y: auto;
   min-width: 22rem;
   padding: 1.25rem 1.5rem;
   border: 1px solid var(--wall);
