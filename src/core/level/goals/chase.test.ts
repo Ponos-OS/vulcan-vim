@@ -2,12 +2,31 @@ import { describe, expect, it } from 'vitest';
 
 import { parseLayout } from '../layout.ts';
 import { hazardsOf, play, startLevel, tick } from '../play.ts';
-import type { LevelData, LevelEvent, LevelSession } from '../types.ts';
+import type {
+  PatrolData,
+  GoalData,
+  LevelData,
+  LevelEvent,
+  LevelSession,
+} from '../types.ts';
 import { chase } from './chase.ts';
 
 const keys = new Set(['h', 'j', 'k', 'l']);
 
 type Targets = readonly (readonly [number, number])[];
+
+function patrolsIn(markers: string[], targets: Targets): PatrolData[] {
+  const spawns = markers.flatMap((line, row) =>
+    [...line].flatMap((char, col): (readonly [number, number])[] =>
+      char === '!' ? [[row, col]] : [],
+    ),
+  );
+  return spawns.map((at, index) => ({ at, route: [targets[index] ?? [0, 0]] }));
+}
+
+function goalOf(markers: string[], targets: Targets): GoalData {
+  return { kind: 'chase', patrols: patrolsIn(markers, targets) };
+}
 
 function level(markers: string[], targets: Targets = [[0, 0]]): LevelData {
   return {
@@ -16,8 +35,8 @@ function level(markers: string[], targets: Targets = [[0, 0]]): LevelData {
     type: 'boss',
     introduces: [],
     text: markers.map((line) => ' '.repeat(line.length)),
-    markers,
-    goal: { kind: 'chase', patrols: targets.map((target) => [target]) },
+    markers: markers.map((line) => line.replaceAll('!', ' ')),
+    goal: goalOf(markers, targets),
     par: 'l',
   };
 }
@@ -60,45 +79,32 @@ const RING_ROUTE = [
 
 describe('chase validation', () => {
   const layoutOf = (markers: string[]) => parseLayout({ markers });
-  const data = (targets: Targets) => ({
-    kind: 'chase',
-    patrols: targets.map((target) => [target]),
+  const patrol = (route: PatrolData['route']): PatrolData => ({
+    at: [0, 1],
+    route,
   });
 
-  it('needs a glitch and an exit', () => {
-    expect(chase.validate(layoutOf(['@!*']), data([[0, 0]]))).toEqual([]);
-    expect(chase.validate(layoutOf(['@ *']), data([]))).toEqual([
-      'chase needs a "!" marker',
+  it('needs a patrol and an exit', () => {
+    const one = { kind: 'chase', patrols: [patrol([[0, 0]])] };
+
+    expect(chase.validate(layoutOf(['@ *']), one)).toEqual([]);
+    expect(chase.validate(layoutOf(['@ *']), { kind: 'chase' })).toEqual([
+      'chase needs at least one patrol',
     ]);
-    expect(chase.validate(layoutOf(['@! ']), data([[0, 0]]))).toEqual([
+    expect(chase.validate(layoutOf(['@  ']), one)).toEqual([
       'chase needs a "*" marker',
     ]);
   });
 
-  it('needs a non-empty patrol route per glitch', () => {
-    const empty = { kind: 'chase', patrols: [[]] };
+  it('needs a non-empty route for every patrol', () => {
+    const data = {
+      kind: 'chase',
+      patrols: [patrol([[0, 0]]), patrol([])],
+    };
 
-    expect(chase.validate(layoutOf(['@!*']), empty)).toEqual([
-      'chase needs a patrol route per "!" marker',
+    expect(chase.validate(layoutOf(['@ *']), data)).toEqual([
+      'every patrol needs a non-empty route',
     ]);
-  });
-
-  it('needs one patrol route per glitch', () => {
-    const problem = ['chase needs a patrol route per "!" marker'];
-
-    expect(chase.validate(layoutOf(['@!!*']), data([[0, 0]]))).toEqual(problem);
-    expect(chase.validate(layoutOf(['@!*']), { kind: 'chase' })).toEqual(
-      problem,
-    );
-    expect(
-      chase.validate(
-        layoutOf(['@!!*']),
-        data([
-          [0, 0],
-          [1, 1],
-        ]),
-      ),
-    ).toEqual([]);
   });
 });
 
@@ -170,10 +176,13 @@ describe('chase', () => {
       goal: {
         kind: 'chase',
         patrols: [
-          [
-            [1, 5],
-            [1, 1],
-          ],
+          {
+            at: [1, 1],
+            route: [
+              [1, 5],
+              [1, 1],
+            ],
+          },
         ],
       },
     };

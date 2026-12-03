@@ -347,18 +347,30 @@ describe('stopwatch', () => {
 
 describe('chase in the game', () => {
   const chaseLevel = (): LevelData => ({
-    ...level('1.1', ['#######', '#@ !  #', '#######']),
-    goal: { kind: 'chase', patrols: [[[1, 6]]] },
+    ...level('1.1', ['#######', '#@    #', '#######']),
+    goal: { kind: 'chase', patrols: [{ at: [1, 3], route: [[1, 6]] }] },
   });
 
-  function chaseGame(markers?: string[]) {
+  function chaseGame(room?: { markers: string[]; glitchAt: [number, number] }) {
     const animator = createAnimator({ reducedMotion: false });
     const data = {
       ...chaseLevel(),
       legend: { S: { name: 'Warden', lines: ['Careful.'] } },
     };
     const game = createGame({
-      levels: [markers ? { ...data, markers, text: markers } : data],
+      levels: [
+        room
+          ? {
+              ...data,
+              markers: room.markers,
+              text: room.markers,
+              goal: {
+                kind: 'chase',
+                patrols: [{ at: room.glitchAt, route: [[1, 6]] }],
+              },
+            }
+          : data,
+      ],
       animator,
       renderer: { setLevel: () => {} },
       now: () => 0,
@@ -408,7 +420,10 @@ describe('chase in the game', () => {
   });
 
   it('moves the glitch with no key pressed and schedules the next step', () => {
-    const { game } = chaseGame(['#########', '#@  !   #', '#########']);
+    const { game } = chaseGame({
+      markers: ['#########', '#@      #', '#########'],
+      glitchAt: [1, 4],
+    });
     game.handleKey('h', 0);
 
     game.tick(GLITCH_STEP_MS);
@@ -418,7 +433,10 @@ describe('chase in the game', () => {
   });
 
   it('pauses the clock while a dialogue is open', () => {
-    const { game } = chaseGame(['#########', '#@S !   #', '#########']);
+    const { game } = chaseGame({
+      markers: ['#########', '#@S     #', '#########'],
+      glitchAt: [1, 4],
+    });
     game.handleKey('l', 0);
 
     expect(game.view.dialogue).toBeDefined();
@@ -432,7 +450,10 @@ describe('chase in the game', () => {
   });
 
   it('catches a cursor that stands still and waits for a key before the clock restarts', () => {
-    const { game, animator } = chaseGame(['#####', '#@! #', '#####']);
+    const { game, animator } = chaseGame({
+      markers: ['#####', '#@  #', '#####'],
+      glitchAt: [1, 2],
+    });
     game.handleKey('h', 0);
 
     game.tick(GLITCH_STEP_MS);

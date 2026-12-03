@@ -11,10 +11,15 @@ export interface Npc {
   readonly lines: readonly string[];
 }
 
+export interface PatrolData {
+  readonly at: readonly [number, number];
+  readonly route: readonly (readonly [number, number])[];
+}
+
 export interface GoalData {
   readonly kind: string;
   readonly targets?: readonly (readonly [number, number])[];
-  readonly patrols?: readonly (readonly (readonly [number, number])[])[];
+  readonly patrols?: readonly PatrolData[];
 }
 
 export interface Room {
@@ -60,7 +65,6 @@ export interface LevelLayout {
   readonly start: Position;
   readonly walls: readonly Position[];
   readonly goal: Position | undefined;
-  readonly glitches: readonly Position[];
   readonly coins: readonly Position[];
   readonly npcs: ReadonlyMap<string, Position>;
 }

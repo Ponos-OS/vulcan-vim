@@ -7,7 +7,6 @@ export const MARKER = {
   start: '@',
   goal: '*',
   coin: 'o',
-  glitch: '!',
 } as const;
 
 const NPC_LETTER = /^[A-Z]$/;
@@ -30,7 +29,6 @@ export function parseLayout({
   const npcs = new Map<string, Position>();
   let start: Position = { row: 0, col: 0 };
   let goal: Position | undefined;
-  const glitches: Position[] = [];
 
   markers.forEach((line, row) => {
     [...line].forEach((char, col) => {
@@ -43,13 +41,11 @@ export function parseLayout({
         start = at;
       } else if (char === MARKER.goal) {
         goal = at;
-      } else if (char === MARKER.glitch) {
-        glitches.push(at);
       } else if (isNpcMarker(char)) {
         npcs.set(char, at);
       }
     });
   });
 
-  return { start, walls, goal, glitches, coins, npcs };
+  return { start, walls, goal, coins, npcs };
 }

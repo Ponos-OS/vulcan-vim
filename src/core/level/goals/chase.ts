@@ -27,19 +27,18 @@ interface ChaseState {
 }
 
 export const chase = defineGoalRule<ChaseState>({
-  validate: ({ glitches, goal }, { patrols }) => [
-    ...(glitches.length > 0 ? [] : ['chase needs a "!" marker']),
-    ...(goal ? [] : ['chase needs a "*" marker']),
-    ...(patrols?.length === glitches.length &&
-    patrols.every((route) => route.length > 0)
+  validate: ({ goal }, { patrols = [] }) => [
+    ...(patrols.length > 0 ? [] : ['chase needs at least one patrol']),
+    ...(patrols.every(({ route }) => route.length > 0)
       ? []
-      : ['chase needs a patrol route per "!" marker']),
+      : ['every patrol needs a non-empty route']),
+    ...(goal ? [] : ['chase needs a "*" marker']),
   ],
-  start: ({ glitches }, { patrols = [] }) => ({
-    glitches: glitches.map((at, index) => ({
-      at,
+  start: (_layout, { patrols = [] }) => ({
+    glitches: patrols.map(({ at, route }) => ({
+      at: toPosition(at),
       heading: START_HEADING,
-      route: (patrols[index] ?? []).map(toPosition),
+      route: route.map(toPosition),
       stop: 0,
     })),
     reached: false,
