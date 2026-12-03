@@ -61,7 +61,7 @@ export function createAnimator(options: { reducedMotion: boolean }): Animator {
         cursor.y = cell.y;
         return;
       }
-      glide?.stop();
+      if (glide) group.remove(glide);
       glide = new Tween(cursor, group)
         .to({ x: cell.x, y: cell.y }, GLIDE_MS)
         .easing(Easing.Cubic.Out)
@@ -69,7 +69,7 @@ export function createAnimator(options: { reducedMotion: boolean }): Animator {
     },
     bump(direction, now) {
       if (options.reducedMotion) return;
-      bump?.stop();
+      if (bump) group.remove(bump);
       bumpState.dx = direction.x;
       bumpState.dy = direction.y;
       bumpState.progress = 0;

@@ -33,6 +33,20 @@ describe('cursor glide', () => {
     expect(animator.cursor.x).toBe(5);
   });
 
+  it('never revives a superseded glide', () => {
+    const animator = createAnimator(motion);
+    animator.reset({ x: 0, y: 0 });
+    animator.moveTo({ x: 10, y: 0 }, 0);
+    animator.update(10);
+    animator.moveTo({ x: 11, y: 0 }, 20);
+    animator.update(25);
+    animator.update(GLIDE_MS + 22);
+
+    animator.update(GLIDE_MS * 3);
+
+    expect(animator.cursor.x).toBe(11);
+  });
+
   it('is instant under reduced motion', () => {
     const animator = createAnimator({ reducedMotion: true });
 
