@@ -8,6 +8,8 @@ const keys = new Set(['h', 'j', 'k', 'l']);
 function level(markers: string[], goal: string): LevelData {
   return {
     id: '1.1',
+    name: 'Test',
+    type: 'intro',
     introduces: [],
     text: markers.map((line) => '.'.repeat(line.length)),
     markers,

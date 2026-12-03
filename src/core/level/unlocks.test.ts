@@ -6,6 +6,8 @@ import { allowedKeys } from './unlocks.ts';
 function level(id: string, introduces: string[], lock?: string[]): LevelData {
   return {
     id,
+    name: 'Test',
+    type: 'intro',
     introduces,
     lock,
     text: [],

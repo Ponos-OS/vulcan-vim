@@ -12,6 +12,8 @@ type Targets = readonly (readonly [number, number])[];
 function level(markers: string[], targets: Targets = [[0, 0]]): LevelData {
   return {
     id: '1.7',
+    name: 'Test',
+    type: 'boss',
     introduces: [],
     text: markers.map((line) => ' '.repeat(line.length)),
     markers,

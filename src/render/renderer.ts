@@ -48,7 +48,7 @@ export interface Renderer {
   setLevel(
     level: Pick<LevelData, 'text'>,
     layout: LevelLayout,
-    world: number,
+    backdrop: string | undefined,
     introduced: readonly Key[],
   ): void;
   resize(width: number, height: number, devicePixelRatio: number): void;
@@ -78,7 +78,7 @@ export function createRenderer(options: {
   const { canvas } = options;
   const ctx = context(canvas);
   const ratios: FontRatios = measureFontRatios(ctx, FONT_FAMILY);
-  let backdrop: Backdrop = backdropFor(1);
+  let backdrop: Backdrop = backdropFor(undefined);
   let palette: Palette = { ...options.palette, surface: backdrop.surface };
   let colours = COLOURS.map((name) => palette[name]);
 
@@ -381,8 +381,8 @@ export function createRenderer(options: {
   }
 
   return {
-    setLevel(level, layout, world, introduced) {
-      backdrop = backdropFor(world);
+    setLevel(level, layout, backdropName, introduced) {
+      backdrop = backdropFor(backdropName);
       palette = { ...options.palette, surface: backdrop.surface };
       colours = COLOURS.map((name) => palette[name]);
       room = { text: level.text, layout, introduced };

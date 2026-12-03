@@ -8,6 +8,8 @@ import { bumpDirection, createGame, NEXT_LEVEL_DELAY_MS } from './game.ts';
 function level(id: string, markers: string[], goal = 'reach'): LevelData {
   return {
     id,
+    name: 'Test',
+    type: 'intro',
     introduces: id === '1.1' ? ['h', 'j', 'k', 'l'] : [],
     text: markers.map((line) => ' '.repeat(line.length)),
     markers,
@@ -442,20 +444,25 @@ describe('chase in the game', () => {
   });
 });
 
-describe('backdrop world', () => {
-  it('tells the renderer which world each level belongs to', () => {
-    const worlds: number[] = [];
+describe('backdrop', () => {
+  it('tells the renderer which backdrop the level asks for', () => {
+    const backdrops: (string | undefined)[] = [];
     createGame({
-      levels: [level('1.1', ['@*']), level('2.1', ['@*'])],
+      levels: [
+        { ...level('1.1', ['@*']), backdrop: 'sun' },
+        { ...level('2.1', ['@*']), backdrop: 'mercury' },
+      ],
       animator: createAnimator({ reducedMotion: false }),
       startAt: '2.1',
-      renderer: { setLevel: (_room, _layout, world) => worlds.push(world) },
+      renderer: {
+        setLevel: (_room, _layout, backdrop) => backdrops.push(backdrop),
+      },
       now: () => 0,
       later: () => {},
       wake: () => {},
     });
 
-    expect(worlds).toEqual([2]);
+    expect(backdrops).toEqual(['mercury']);
   });
 
   it('tells the renderer which keys the level hands over', () => {

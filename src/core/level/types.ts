@@ -22,8 +22,22 @@ export interface Room {
   readonly markers: readonly string[];
 }
 
+export const LEVEL_TYPES = [
+  'intro',
+  'practice',
+  'puzzle',
+  'review',
+  'gauntlet',
+  'boss',
+] as const;
+
+export type LevelType = (typeof LEVEL_TYPES)[number];
+
 export interface LevelData {
   readonly id: string;
+  readonly name: string;
+  readonly type: LevelType;
+  readonly backdrop?: string;
   readonly introduces: readonly Key[];
   readonly lock?: readonly Key[];
   readonly text: readonly string[];
@@ -36,7 +50,9 @@ export interface LevelData {
 }
 
 export interface WorldFile {
-  readonly world: number;
+  readonly worldNumber: number;
+  readonly name: string;
+  readonly backdrop: string;
   readonly levels: readonly LevelData[];
 }
 

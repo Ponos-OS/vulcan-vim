@@ -12,6 +12,8 @@ function level(
 ): LevelData {
   return {
     id: '3.1',
+    name: 'Test',
+    type: 'intro',
     introduces: [],
     text: ['     ', '     '],
     markers: ['@    ', '     '],

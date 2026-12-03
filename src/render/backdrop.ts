@@ -30,12 +30,16 @@ const VENUS: Backdrop = {
   embers: '#f0dc94',
 };
 
-const BACKDROPS: Readonly<Record<number, Backdrop>> = {
-  1: SUN,
-  2: MERCURY,
-  3: VENUS,
+const BACKDROPS: Readonly<Record<string, Backdrop>> = {
+  sun: SUN,
+  mercury: MERCURY,
+  venus: VENUS,
 };
 
-export function backdropFor(world: number): Backdrop {
-  return BACKDROPS[world] ?? SUN;
+export function isBackdropName(name: string): boolean {
+  return name in BACKDROPS;
+}
+
+export function backdropFor(name: string | undefined): Backdrop {
+  return (name === undefined ? undefined : BACKDROPS[name]) ?? SUN;
 }

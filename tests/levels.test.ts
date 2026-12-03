@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -7,12 +7,20 @@ import { play, startLevel } from '../src/core/level/play.ts';
 import type { WorldFile } from '../src/core/level/types.ts';
 import { allowedKeys } from '../src/core/level/unlocks.ts';
 import { validateLevel } from '../src/core/level/validate.ts';
-import { WORLDS } from '../src/levels/worlds.ts';
+import { validateWorld } from '../src/levels/load.ts';
+
+const levelsDir = new URL('../public/levels/', import.meta.url);
 
 function readWorld(number: number): WorldFile {
-  const url = new URL(`../public/levels/world-${number}.json`, import.meta.url);
-  return JSON.parse(readFileSync(url, 'utf8'));
+  return JSON.parse(
+    readFileSync(new URL(`world-${number}.json`, levelsDir), 'utf8'),
+  );
 }
+
+const worldCount = readdirSync(levelsDir).filter((file) =>
+  /^world-\d+\.json$/.test(file),
+).length;
+const worlds = Array.from({ length: worldCount }, (_, i) => readWorld(i + 1));
 
 const FIND_COMMANDS = new Set(['f', 'F', 't', 'T']);
 
@@ -32,17 +40,25 @@ function commandsIn(keys: readonly string[]): string[] {
   return commands;
 }
 
-const joined = WORLDS.flatMap((world) => readWorld(world.number).levels);
+const joined = worlds.flatMap((world) => world.levels);
 
-describe.each(WORLDS)('world $number ($name)', (world) => {
-  const file = readWorld(world.number);
+describe('the world files', () => {
+  it('are numbered 1, 2, 3, ... with no gap', () => {
+    expect(worldCount).toBeGreaterThan(0);
+    expect(worlds.map((world) => world.worldNumber)).toEqual(
+      worlds.map((_, i) => i + 1),
+    );
+  });
+});
+
+describe.each(worlds)('world $worldNumber ($name)', (file) => {
   const levels = file.levels;
 
-  it('is made of the first levels of the world table, in order', () => {
+  it('is valid, with its levels numbered in order', () => {
+    expect(validateWorld(file, file.worldNumber)).toEqual([]);
     expect(levels.map((level) => level.id)).toEqual(
-      world.levels.slice(0, levels.length).map((entry) => entry.id),
+      levels.map((_, i) => `${file.worldNumber}.${i + 1}`),
     );
-    expect(file.world).toBe(world.number);
   });
 
   it.each(levels.map((level) => [level.id, level] as const))(

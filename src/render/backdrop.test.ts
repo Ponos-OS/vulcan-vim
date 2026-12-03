@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
-import { backdropFor } from './backdrop.ts';
+import { backdropFor, isBackdropName } from './backdrop.ts';
 
 describe('backdropFor', () => {
   it('has a warm backdrop for the Sun', () => {
-    expect(backdropFor(1).glow).toBe('#f2994a');
+    expect(backdropFor('sun').glow).toBe('#f2994a');
   });
 
   it('gives Mercury and Venus their own look', () => {
-    expect(backdropFor(2)).not.toBe(backdropFor(1));
-    expect(backdropFor(3)).not.toBe(backdropFor(2));
-    expect(backdropFor(3).glow).toBe('#e8c96a');
+    expect(backdropFor('mercury')).not.toBe(backdropFor('sun'));
+    expect(backdropFor('venus')).not.toBe(backdropFor('mercury'));
+    expect(backdropFor('venus').glow).toBe('#e8c96a');
   });
 
-  it('falls back to the Sun for worlds without a backdrop yet', () => {
-    expect(backdropFor(9)).toBe(backdropFor(1));
+  it('falls back to the Sun when the name is unknown or missing', () => {
+    expect(backdropFor('pluto')).toBe(backdropFor('sun'));
+    expect(backdropFor(undefined)).toBe(backdropFor('sun'));
+  });
+});
+
+describe('isBackdropName', () => {
+  it('knows the backdrops that exist', () => {
+    expect(isBackdropName('mercury')).toBe(true);
+    expect(isBackdropName('pluto')).toBe(false);
   });
 });

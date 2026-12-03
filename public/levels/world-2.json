@@ -1,8 +1,12 @@
 {
-  "world": 2,
+  "worldNumber": 2,
+  "name": "Mercury",
+  "backdrop": "mercury",
   "levels": [
     {
       "id": "2.1",
+      "name": "Broken Bridge",
+      "type": "intro",
       "introduces": ["w"],
       "lock": ["l"],
       "text": [
@@ -49,6 +53,8 @@
     },
     {
       "id": "2.2",
+      "name": "The Way Back",
+      "type": "intro",
       "introduces": ["b"],
       "lock": ["h"],
       "text": [
@@ -95,6 +101,8 @@
     },
     {
       "id": "2.3",
+      "name": "Word Hopping",
+      "type": "practice",
       "introduces": [],
       "text": [
         "the sun burns hot on this small rock",
@@ -106,11 +114,15 @@
         "o          o       o        o       ",
         "o   o     o    o   o       o        "
       ],
-      "goal": { "kind": "collect" },
+      "goal": {
+        "kind": "collect"
+      },
       "par": "jbbbjwwwwwwwbkbbkwbb"
     },
     {
       "id": "2.4",
+      "name": "Word Ends",
+      "type": "intro",
       "introduces": ["e", "ge"],
       "lock": ["l", "w"],
       "text": [
@@ -157,6 +169,8 @@
     },
     {
       "id": "2.5",
+      "name": "Punctuation Craters",
+      "type": "puzzle",
       "introduces": ["W", "B", "E", "gE"],
       "lock": ["l", "h", "w", "b", "e", "ge"],
       "text": [
@@ -203,6 +217,8 @@
     },
     {
       "id": "2.6",
+      "name": "Back to the Light",
+      "type": "review",
       "introduces": [],
       "lock": ["l"],
       "text": [
@@ -247,6 +263,8 @@
     },
     {
       "id": "2.7",
+      "name": "Crater Dash",
+      "type": "gauntlet",
       "introduces": [],
       "timed": true,
       "text": [

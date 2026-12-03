@@ -10,7 +10,6 @@ import {
   tickIntervalOf,
 } from './core/level/play.ts';
 import { parseKeys } from './core/level/keys.ts';
-import { parseLevelId } from './core/level/level-id.ts';
 import type {
   LevelData,
   LevelLayout,
@@ -22,10 +21,6 @@ import { allowedKeys } from './core/level/unlocks.ts';
 import type { Key, Position } from './core/types.ts';
 
 export const NEXT_LEVEL_DELAY_MS = 800;
-
-function worldOf(level: LevelData): number {
-  return parseLevelId(level.id)?.world ?? 1;
-}
 
 const BUMP_DIRECTIONS: Readonly<Record<string, Point>> = {
   h: { x: -1, y: 0 },
@@ -91,7 +86,7 @@ export interface GameDeps {
     setLevel(
       room: Room,
       layout: LevelLayout,
-      world: number,
+      backdrop: string | undefined,
       introduced: readonly Key[],
     ): void;
   };
@@ -142,7 +137,7 @@ export function createGame(deps: GameDeps): Game {
     renderer.setLevel(
       session.rooms[0] as Room,
       session.layout,
-      worldOf(level),
+      level.backdrop,
       level.introduces,
     );
     listener?.levelStarted(level);
@@ -161,7 +156,7 @@ export function createGame(deps: GameDeps): Game {
     renderer.setLevel(
       session.rooms[session.room] as Room,
       session.layout,
-      worldOf(session.level),
+      session.level.backdrop,
       session.level.introduces,
     );
   }

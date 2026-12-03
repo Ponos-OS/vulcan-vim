@@ -5,6 +5,8 @@ import { validateLevel } from './validate.ts';
 
 const valid: LevelData = {
   id: '1.1',
+  name: 'Test',
+  type: 'intro',
   introduces: ['l'],
   text: ['....', '....'],
   markers: ['S   ', '@  *'],

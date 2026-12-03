@@ -5,8 +5,7 @@ import { browserScheduler, createLoop, type FrameResult } from './anim/loop.ts';
 import { createQualityController } from './anim/quality.ts';
 import { stars } from './core/level/stars.ts';
 import { createGame, type Game, type GameView } from './game.ts';
-import { loadWorld } from './levels/load.ts';
-import { WORLDS } from './levels/worlds.ts';
+import { loadWorlds } from './levels/load.ts';
 import { readPalette } from './render/palette.ts';
 import { createRenderer } from './render/renderer.ts';
 import {
@@ -85,23 +84,15 @@ export async function startApp(root: HTMLElement): Promise<void> {
   root.replaceChildren(hud.element, stage);
   const renderer = createRenderer({ canvas, palette });
 
-  const worldFiles = await Promise.all(
-    WORLDS.map((entry) => loadWorld(entry.number)),
-  ).catch(() => undefined);
-  if (!worldFiles) {
+  const worlds = await loadWorlds().catch(() => undefined);
+  if (!worlds) {
     showMessage(root, 'Could not load the levels. Please reload the page.');
     return;
   }
 
-  const loadedWorlds = worldFiles;
+  const loadedWorlds = worlds;
   const allLevels = loadedWorlds.flatMap((file) => file.levels);
   const levelIds = allLevels.map((level) => level.id);
-  const levelNames = new Map(
-    WORLDS.flatMap((entry) => entry.levels).map((entry) => [
-      entry.id,
-      entry.name,
-    ]),
-  );
 
   const store = createSaveStore(browserStorage());
   let save: SaveData = store.load();
@@ -158,7 +149,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const view = game.view;
     hud.update({
       levelId: view.levelId,
-      levelName: levelNames.get(view.levelId) ?? '',
+      levelName: game.level.name,
       keystrokes: view.keystrokes,
       par: view.par,
       lastKey: view.lastKey,
@@ -180,10 +171,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
     menu.open({
       playerName: save.name,
       worlds: loadedWorlds.map((file) => ({
-        name: WORLDS.find((entry) => entry.number === file.world)?.name ?? '',
+        name: file.name,
         levels: file.levels.map((level) => ({
           id: level.id,
-          name: levelNames.get(level.id) ?? '',
+          name: level.name,
           stars: save.levels[level.id]?.stars ?? 0,
           time: save.levels[level.id]?.time,
           locked: !isUnlocked(levelIds, save, level.id),

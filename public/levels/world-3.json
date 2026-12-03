@@ -1,8 +1,12 @@
 {
-  "world": 3,
+  "worldNumber": 3,
+  "name": "Venus",
+  "backdrop": "venus",
   "levels": [
     {
       "id": "3.1",
+      "name": "Edge to Edge",
+      "type": "intro",
       "introduces": ["0", "^", "$"],
       "lock": ["l", "h", "w", "b", "e", "W", "B", "E", "ge", "gE"],
       "text": [
@@ -55,6 +59,8 @@
     },
     {
       "id": "3.2",
+      "name": "The Leap",
+      "type": "intro",
       "introduces": ["f", "F"],
       "lock": ["l", "h", "w", "b", "e", "W", "B", "E", "ge", "gE"],
       "text": [
@@ -103,6 +109,8 @@
     },
     {
       "id": "3.3",
+      "name": "Short Hop",
+      "type": "intro",
       "introduces": ["t", "T"],
       "lock": [
         "l",
@@ -165,6 +173,8 @@
     },
     {
       "id": "3.4",
+      "name": "Ledge Practice",
+      "type": "practice",
       "introduces": [],
       "text": [
         "the cliffs of venus rise in pale sharp ledges above the clouds"
@@ -172,11 +182,15 @@
       "markers": [
         "@o   o  o     o oo  o       o             o    o o           o"
       ],
-      "goal": { "kind": "collect" },
+      "goal": {
+        "kind": "collect"
+      },
       "par": "ltsfp$FvFbFgFuhwbFl"
     },
     {
       "id": "3.5",
+      "name": "Again and Again",
+      "type": "intro",
       "introduces": [";", ","],
       "lock": [
         "l",
@@ -232,6 +246,8 @@
     },
     {
       "id": "3.6",
+      "name": "The Rope Bridge",
+      "type": "puzzle",
       "introduces": [],
       "lock": ["l", "h", "0", "^", "$"],
       "text": [
@@ -278,6 +294,8 @@
     },
     {
       "id": "3.7",
+      "name": "Clouds and Cinders",
+      "type": "review",
       "introduces": [],
       "lock": ["l"],
       "text": [
@@ -326,6 +344,8 @@
     },
     {
       "id": "3.8",
+      "name": "Cliff Run",
+      "type": "gauntlet",
       "introduces": [],
       "timed": true,
       "text": [

@@ -234,7 +234,7 @@ The goal is that Vim becomes second nature. Learning a command once is not enoug
 - A level is JSON: grid or text content, goal, allowed keys, par keystrokes, par solution, and the dialogue. A world is a list of level ids.
 - Every level has an integration test that replays its par solution through the engine in Node and asserts the goal is reached in the par number of keystrokes.
 - Every generated level template has a test that runs many seeds and asserts each result is solvable.
-- A level may only require commands that are unlocked at that point in the story. A test checks this against the world table.
+- A level may only require commands that are unlocked at that point in the story. A test checks this against the authored levels.
 
 ## Monetization
 
@@ -334,8 +334,8 @@ Levels are data plus small pluggable rules. Editing one level never means editin
 
 #### Delivery
 
-- Each world is one static file, `public/levels/world-N.json`, fetched when the player enters that world. The main bundle holds no level data, so the JS budget is untouched.
-- The bundle holds a small world table (`src/levels/worlds.ts`): the ordered level ids of each world with their type and name, for the map screen. Levels listed there but not yet authored have no entry in the world file.
+- Each world is one static file, `public/levels/world-N.json`. The main bundle holds no level data, so the JS budget is untouched. The file is the only place that knows about the world: `worldNumber` (must equal `N`), `name`, `backdrop` (a key of the renderer's backdrops) and its `levels`. The app fetches `world-1.json`, `world-2.json`, ... until one is missing, so the order of the worlds is their `worldNumber`.
+- Planned levels that are not authored yet are not listed anywhere in the code; this document is the roadmap.
 
 #### Level format
 
@@ -343,7 +343,9 @@ A level is self-contained:
 
 | Field        | Meaning                                                                                       |
 | ------------ | --------------------------------------------------------------------------------------------- |
-| `id`         | `world.level`, for example `"1.3"`. Must match the world table.                               |
+| `id`         | `world.level`, for example `"1.3"`. The world part must equal the file's `worldNumber`.       |
+| `name`       | Shown in the menu and the HUD.                                                                |
+| `type`       | `intro`, `practice`, `puzzle`, `review`, `gauntlet` or `boss`.                                |
 | `introduces` | Keys handed over in this level.                                                               |
 | `lock`       | Optional keys switched off in this level (constraint rooms).                                  |
 | `text`       | The buffer lines, exactly what the engine sees.                                               |
@@ -357,7 +359,7 @@ Marker characters: a space is nothing, `#` a blocked cell, `@` the start, `*` th
 #### Allowed keys
 
 - A level does not store its allowed keys. They are everything introduced by the levels before it and by itself, minus its own `lock`.
-- A world file therefore never needs the world table to know what is unlocked, and moving a key between levels is a one-file edit.
+- A world file therefore never needs anything else to know what is unlocked, and moving a key between levels is a one-file edit.
 
 #### Goal rules
 
@@ -386,7 +388,7 @@ interface GoalRule {
 
 - `validateLevel` checks that `text` and `markers` have the same shape, there is exactly one `@`, only known marker characters are used, every NPC letter has a legend entry and every legend entry is used, the goal kind exists and its own `validate` passes, and `par` parses.
 - Every authored level has an integration test that parses `par`, checks each key is in the level's allowed set, replays the keys through `play`, and asserts the level completes in exactly the par count.
-- A test checks that a world file's levels are the first levels of that world's table, in order.
+- A test checks that the world files are numbered 1, 2, 3, ... with no gap and that each world's levels are numbered in order.
 
 #### Scope
 
@@ -514,7 +516,7 @@ Mercury and Venus: every level of the two tables except the Bosses (2.8 The Spli
 
 #### Several worlds
 
-- The world table lists Mercury and Venus with all their levels, the unauthored Bosses included. The app loads every world in the table in parallel and joins their authored levels into one ordered list.
+- The app loads the world files in order and joins their levels into one ordered list.
 - Allowed keys are computed over that joined list, so World 2 starts with `hjkl` and World 3 also has the World 2 keys. The `lock` rule is unchanged.
 - A level is unlocked when the previous authored level in the joined order is cleared, so 2.1 opens after 1.6 and 3.1 opens after 2.7 until 2.8 is authored. Adding a Boss later changes nothing.
 - The menu is one list with a heading per world. Arrow keys move through it without caring about the headings. The saved `current` level already works across worlds.

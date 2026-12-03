@@ -2,7 +2,7 @@ import { GOAL_RULES } from './goals/index.ts';
 import { isNpcMarker, MARKER, parseLayout, roomsOf } from './layout.ts';
 import { parseKeys } from './keys.ts';
 import { parseLevelId } from './level-id.ts';
-import type { LevelData, Room } from './types.ts';
+import { LEVEL_TYPES, type LevelData, type Room } from './types.ts';
 
 const KNOWN_MARKERS = new Set<string>(Object.values(MARKER));
 
@@ -10,6 +10,7 @@ export function validateLevel(level: LevelData): string[] {
   const rooms = roomsOf(level);
   return [
     ...validateId(level),
+    ...validateLabel(level),
     ...validateSequenceRooms(level),
     ...rooms.flatMap((room, index) =>
       validateRoom(level, room).map((problem) =>
@@ -29,6 +30,13 @@ function validateSequenceRooms({ goal, rooms }: LevelData): string[] {
 
 function validateId({ id }: LevelData): string[] {
   return parseLevelId(id) ? [] : ['id must look like "world.level"'];
+}
+
+function validateLabel({ name, type }: LevelData): string[] {
+  return [
+    ...(name?.trim() ? [] : ['needs a name']),
+    ...(LEVEL_TYPES.includes(type) ? [] : [`unknown type "${type}"`]),
+  ];
 }
 
 function validateRoom(level: LevelData, { text, markers }: Room): string[] {
