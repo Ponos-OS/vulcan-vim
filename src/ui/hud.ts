@@ -7,6 +7,7 @@ export interface HudView {
   readonly par: number;
   readonly lastKey: string | undefined;
   readonly lastKeyLocked: boolean;
+  readonly time: string;
   readonly playerName: string;
   readonly notice: string;
 }
@@ -44,6 +45,7 @@ export function createHud(handlers: HudHandlers): Hud {
 
   const level = span('hud-level');
   const counter = span('hud-counter');
+  const time = span('hud-time');
   const keycap = document.createElement('kbd');
   keycap.className = 'hud-key';
   const name = span('hud-name');
@@ -54,6 +56,7 @@ export function createHud(handlers: HudHandlers): Hud {
   element.append(
     level,
     counter,
+    time,
     keycap,
     notice,
     name,
@@ -66,6 +69,8 @@ export function createHud(handlers: HudHandlers): Hud {
     update(view) {
       level.textContent = `${view.levelId} ${view.levelName}`;
       counter.textContent = counterText(view.keystrokes, view.par);
+      time.textContent = view.time;
+      time.hidden = view.time === '';
       keycap.textContent = keycapLabel(view.lastKey);
       keycap.hidden = view.lastKey === undefined;
       keycap.classList.toggle('locked', view.lastKeyLocked);

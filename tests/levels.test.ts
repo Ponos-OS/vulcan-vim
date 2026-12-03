@@ -35,12 +35,20 @@ describe.each(WORLDS)('world $number ($name)', (world) => {
       expect(keys.filter((key) => !allowed.has(key))).toEqual([]);
 
       let session = startLevel(level, allowed);
+      const events: string[] = [];
       keys.forEach((key, position) => {
         expect(session.status, `finished early at key ${position}`).toBe(
           'playing',
         );
-        session = play(session, key).session;
+        const result = play(session, key);
+        session = result.session;
+        events.push(...result.events.map((event) => event.type));
       });
+
+      expect(events).not.toContain('caught');
+      expect(events.filter((type) => type === 'roomChanged')).toHaveLength(
+        level.rooms?.length ?? 0,
+      );
 
       expect(session.status).toBe('complete');
       expect(session.keystrokes).toBe(keys.length);

@@ -114,3 +114,35 @@ describe('collect', () => {
     );
   });
 });
+
+describe('rooms', () => {
+  const twoRooms: LevelData = {
+    ...level(['@*'], 'reach'),
+    rooms: [{ text: ['...'], markers: ['@ *'] }],
+  };
+
+  it('moves to the next room, keeping the keystroke count', () => {
+    const { session, events } = run(twoRooms, 'l');
+
+    expect(events.at(-1)).toEqual({ type: 'roomChanged', room: 1 });
+    expect(session.room).toBe(1);
+    expect(session.status).toBe('playing');
+    expect(session.keystrokes).toBe(1);
+    expect(session.engine.cursor).toEqual({ row: 0, col: 0 });
+    expect(session.layout.goal).toEqual({ row: 0, col: 2 });
+  });
+
+  it('completes with the last room', () => {
+    const { session, events } = run(twoRooms, 'lll');
+
+    expect(session.status).toBe('complete');
+    expect(events.filter((e) => e.type === 'roomChanged')).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ type: 'completed', keystrokes: 3 });
+  });
+
+  it('does not repeat room changes after completion', () => {
+    const { session } = run(twoRooms, 'lllll');
+
+    expect(session.keystrokes).toBe(3);
+  });
+});

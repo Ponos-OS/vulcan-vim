@@ -84,3 +84,36 @@ describe('validateLevel', () => {
     );
   });
 });
+
+describe('validateLevel with rooms', () => {
+  const room = { text: ['...'], markers: ['@ *'] };
+
+  it('accepts a level with valid extra rooms', () => {
+    expect(problemsWith({ rooms: [room] })).toEqual([]);
+  });
+
+  it('names the room that has the problem', () => {
+    const broken = { text: ['...'], markers: ['  *'] };
+
+    expect(problemsWith({ rooms: [broken] })).toContain(
+      '1.1: room 2: needs exactly one "@", found 0',
+    );
+  });
+
+  it('checks the goal rule in every room', () => {
+    const noGoal = { text: ['...'], markers: ['@  '] };
+
+    expect(problemsWith({ rooms: [noGoal] })).toContain(
+      '1.1: room 2: reach needs a "*" marker',
+    );
+  });
+
+  it('takes NPC letters from every room', () => {
+    const withNpc = { text: ['...'], markers: ['@S*'] };
+
+    expect(problemsWith({ rooms: [withNpc] })).toEqual([]);
+    expect(problemsWith({ rooms: [withNpc], legend: undefined })).toContain(
+      '1.1: NPC "S" has no legend',
+    );
+  });
+});

@@ -11,12 +11,19 @@ export interface Npc {
   readonly lines: readonly string[];
 }
 
+export interface Room {
+  readonly text: readonly string[];
+  readonly markers: readonly string[];
+}
+
 export interface LevelData {
   readonly id: string;
   readonly introduces: readonly Key[];
   readonly lock?: readonly Key[];
   readonly text: readonly string[];
   readonly markers: readonly string[];
+  readonly rooms?: readonly Room[];
+  readonly timed?: boolean;
   readonly legend?: Readonly<Record<string, Npc>>;
   readonly goal: { readonly kind: string };
   readonly par: string;
@@ -31,6 +38,7 @@ export interface LevelLayout {
   readonly start: Position;
   readonly walls: readonly Position[];
   readonly goal: Position | undefined;
+  readonly glitch: Position | undefined;
   readonly coins: readonly Position[];
   readonly npcs: ReadonlyMap<string, Position>;
 }
@@ -38,10 +46,14 @@ export interface LevelLayout {
 export type LevelEvent =
   | EngineEvent
   | { readonly type: 'collected'; readonly at: Position }
+  | { readonly type: 'roomChanged'; readonly room: number }
+  | { readonly type: 'caught' }
   | { readonly type: 'completed'; readonly keystrokes: number };
 
 export interface LevelSession {
   readonly level: LevelData;
+  readonly rooms: readonly Room[];
+  readonly room: number;
   readonly layout: LevelLayout;
   readonly rules: Rules;
   readonly engine: EngineState;

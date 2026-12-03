@@ -1,12 +1,13 @@
 import type { Animator, Point } from './anim/animator.ts';
 import { cellKey } from './core/buffer.ts';
-import { play, startLevel } from './core/level/play.ts';
+import { hazardsOf, play, startLevel } from './core/level/play.ts';
 import { parseKeys } from './core/level/keys.ts';
 import type {
   LevelData,
   LevelLayout,
   LevelSession,
   Npc,
+  Room,
 } from './core/level/types.ts';
 import { allowedKeys } from './core/level/unlocks.ts';
 import type { Key, Position } from './core/types.ts';
@@ -35,12 +36,18 @@ export interface GameView {
   readonly lastKey: Key | undefined;
   readonly lastKeyLocked: boolean;
   readonly dialogue: Npc | undefined;
+  readonly caught: boolean;
+  readonly elapsedMs: number | undefined;
   readonly status: 'playing' | 'complete' | 'finished';
 }
 
 export interface GameListener {
   levelStarted(level: LevelData): void;
-  levelCompleted(level: LevelData, keystrokes: number): void;
+  levelCompleted(
+    level: LevelData,
+    keystrokes: number,
+    elapsedMs: number | undefined,
+  ): void;
   changed(): void;
 }
 
@@ -48,6 +55,7 @@ export interface Game {
   readonly level: LevelData;
   readonly layout: LevelLayout;
   readonly collected: ReadonlySet<string>;
+  readonly hazards: readonly Position[];
   readonly lastInputAt: number;
   readonly view: GameView;
   allows(key: Key): boolean;
@@ -58,7 +66,7 @@ export interface Game {
 export interface GameDeps {
   readonly levels: readonly LevelData[];
   readonly renderer: {
-    setLevel(level: LevelData, layout: LevelLayout): void;
+    setLevel(room: Room, layout: LevelLayout): void;
   };
   readonly animator: Animator;
   readonly startAt?: string;
@@ -78,6 +86,9 @@ export function createGame(deps: GameDeps): Game {
   let lastKey: Key | undefined;
   let lastKeyLocked = false;
   let dialogue: Npc | undefined;
+  let caught = false;
+  let startedAt: number | undefined;
+  let finishedAt: number | undefined;
   let finished = false;
   let epoch = 0;
 
@@ -90,16 +101,35 @@ export function createGame(deps: GameDeps): Game {
     lastKey = undefined;
     lastKeyLocked = false;
     dialogue = undefined;
+    caught = false;
+    startedAt = undefined;
+    finishedAt = undefined;
     finished = false;
     lastInputAt = deps.now();
     animator.reset({
       x: session.layout.start.col,
       y: session.layout.start.row,
     });
-    renderer.setLevel(level, session.layout);
+    renderer.setLevel(session.rooms[0] as Room, session.layout);
     listener?.levelStarted(level);
     listener?.changed();
     deps.wake();
+  }
+
+  function startRoom(): void {
+    collected = new Set();
+    dialogue = undefined;
+    animator.reset({
+      x: session.layout.start.col,
+      y: session.layout.start.row,
+    });
+    renderer.setLevel(session.rooms[session.room] as Room, session.layout);
+  }
+
+  function elapsed(): number | undefined {
+    if (!session.level.timed) return undefined;
+    if (startedAt === undefined) return 0;
+    return (finishedAt ?? deps.now()) - startedAt;
   }
 
   function npcAt(cursor: Position): Npc | undefined {
@@ -134,6 +164,9 @@ export function createGame(deps: GameDeps): Game {
     get collected() {
       return collected;
     },
+    get hazards() {
+      return hazardsOf(session);
+    },
     get lastInputAt() {
       return lastInputAt;
     },
@@ -145,6 +178,8 @@ export function createGame(deps: GameDeps): Game {
         lastKey,
         lastKeyLocked,
         dialogue,
+        caught,
+        elapsedMs: elapsed(),
         status: finished ? 'finished' : session.status,
       };
     },
@@ -161,8 +196,10 @@ export function createGame(deps: GameDeps): Game {
         deps.wake();
         return;
       }
+      if (session.level.timed && startedAt === undefined) startedAt = now;
       const result = play(session, key);
       session = result.session;
+      caught = false;
       lastKey = key;
       lastKeyLocked = result.events.some((event) => event.type === 'locked');
       for (const event of result.events) {
@@ -174,8 +211,14 @@ export function createGame(deps: GameDeps): Game {
         } else if (event.type === 'collected') {
           collected.add(cellKey(event.at.row, event.at.col));
           animator.pop({ x: event.at.col, y: event.at.row }, now);
+        } else if (event.type === 'roomChanged') {
+          startRoom();
+        } else if (event.type === 'caught') {
+          caught = true;
+          startRoom();
         } else if (event.type === 'completed') {
-          listener?.levelCompleted(session.level, event.keystrokes);
+          finishedAt = now;
+          listener?.levelCompleted(session.level, event.keystrokes, elapsed());
           advance();
         }
       }

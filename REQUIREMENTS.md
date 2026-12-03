@@ -478,6 +478,37 @@ The HUD, the NPC dialogue box, the level select menu, the player name and saving
 
 - Save, unlock rules, formatters and the game's dialogue and level-flow logic are unit-tested in Node. HUD, dialogue and menu are tested against a DOM (`happy-dom`) in `src/ui/`. The whole flow is checked in a real browser.
 
+### World 1 content
+
+Levels 1.5 to 1.7 finish World 1. Counts, real-time hazards, a post-level par display, generated Gauntlet remixes and unlocking a next world are not part of it.
+
+#### 1.5 Narrow Paths
+
+- A long serpentine maze authored as data. Its key set is still `hjkl`, because counts belong to World 6 and a world never needs a later world's command.
+- An NPC says that repeating a key gets tedious and that Vim has a shortcut for it, to be found later.
+
+#### Rooms and the stopwatch (1.6 Blink Run)
+
+- A level can have an optional `rooms` list of extra `{ text, markers }` rooms that follow the level's own `text` and `markers`. Every room is played with the level's goal kind, so `reach` and `collect` need no change.
+- Finishing a room starts the next one and emits `roomChanged`. The keystroke count carries over, so the par string simply runs through all rooms in order. The level completes with the last room.
+- Validation runs per room: shapes, one `@`, markers and the goal rule's own checks. NPC legend entries are matched against the letters of all rooms.
+- A `timed` flag on a level starts a stopwatch at the first key and stops it when the level completes. It only reads the clock, so it needs no fixed-timestep loop and has no fail state. Stars still depend on keystrokes alone.
+- The HUD shows the elapsed time while a timed level runs, refreshed by a DOM interval that exists only while the stopwatch runs. The best time is an optional field on the level's save record (the save version stays the same), and the menu shows it next to the stars.
+
+#### Chase goal (1.7 The First Glitch)
+
+- A new `chase` goal kind registered like the others. The `!` marker is where the Glitch starts, and the level needs a `*` exit.
+- After every second key press the Glitch steps one cell towards the cursor: along the longer axis first, then the other if that is blocked, and it stays put if both are blocked. Walls block it. Nothing depends on real time, so a par string replays exactly.
+- If the cursor and the Glitch share a cell, the goal reports `caught`. The session restarts the room (cursor, Glitch and goal state back at the start) and keeps the keystroke count, so a catch costs stars. The HUD shows a short notice.
+- The goal context carries the current keystroke count, and a goal rule can expose `hazards` (cells to draw). The renderer draws hazards in the danger colour with the `!` glyph in the dynamic layer.
+- The par replay test checks that the par string reaches the exit without a catch.
+- A Boss intro NPC explains the rule in two or three lines.
+
+#### Testing
+
+- Unit tests for multi-room play and room changes, the stopwatch, the chase rule (movement, walls, catch and restart), the save and layout validation of the new fields, and the extended par replay for every authored level.
+- A real-browser run of 1.5 to 1.7.
+
 ## Rendering, Animation & Performance
 
 ### Platform

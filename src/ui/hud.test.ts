@@ -10,6 +10,7 @@ const view: HudView = {
   par: 8,
   lastKey: 'j',
   lastKeyLocked: false,
+  time: '',
   playerName: 'Ada',
   notice: '',
 };
@@ -40,6 +41,18 @@ describe('hud', () => {
 
     hud.update(view);
     expect(keycap.classList.contains('locked')).toBe(false);
+  });
+
+  it('shows the time only when there is one', () => {
+    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const time = hud.element.querySelector('.hud-time') as HTMLElement;
+
+    hud.update(view);
+    expect(time.hidden).toBe(true);
+
+    hud.update({ ...view, time: '0:12.3' });
+    expect(time.hidden).toBe(false);
+    expect(time.textContent).toBe('0:12.3');
   });
 
   it('shows a notice', () => {

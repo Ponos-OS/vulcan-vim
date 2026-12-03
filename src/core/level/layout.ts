@@ -1,5 +1,5 @@
 import type { Position } from '../types.ts';
-import type { LevelData, LevelLayout } from './types.ts';
+import type { LevelData, LevelLayout, Room } from './types.ts';
 
 export const MARKER = {
   empty: ' ',
@@ -7,12 +7,19 @@ export const MARKER = {
   start: '@',
   goal: '*',
   coin: 'o',
+  glitch: '!',
 } as const;
 
 const NPC_LETTER = /^[A-Z]$/;
 
 export function isNpcMarker(char: string): boolean {
   return NPC_LETTER.test(char);
+}
+
+export function roomsOf(
+  level: Pick<LevelData, 'text' | 'markers' | 'rooms'>,
+): Room[] {
+  return [{ text: level.text, markers: level.markers }, ...(level.rooms ?? [])];
 }
 
 export function parseLayout({
@@ -23,6 +30,7 @@ export function parseLayout({
   const npcs = new Map<string, Position>();
   let start: Position = { row: 0, col: 0 };
   let goal: Position | undefined;
+  let glitch: Position | undefined;
 
   markers.forEach((line, row) => {
     [...line].forEach((char, col) => {
@@ -31,9 +39,10 @@ export function parseLayout({
       else if (char === MARKER.coin) coins.push(at);
       else if (char === MARKER.start) start = at;
       else if (char === MARKER.goal) goal = at;
+      else if (char === MARKER.glitch) glitch = at;
       else if (isNpcMarker(char)) npcs.set(char, at);
     });
   });
 
-  return { start, walls, goal, coins, npcs };
+  return { start, walls, goal, glitch, coins, npcs };
 }

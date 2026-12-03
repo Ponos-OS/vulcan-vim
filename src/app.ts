@@ -4,7 +4,7 @@ import { createEmbers } from './anim/embers.ts';
 import { browserScheduler, createLoop, type FrameResult } from './anim/loop.ts';
 import { createQualityController } from './anim/quality.ts';
 import { stars } from './core/level/stars.ts';
-import { createGame, type Game } from './game.ts';
+import { createGame, type Game, type GameView } from './game.ts';
 import { loadWorld } from './levels/load.ts';
 import { WORLDS } from './levels/worlds.ts';
 import { backdropFor } from './render/backdrop.ts';
@@ -19,6 +19,7 @@ import {
 } from './save/save.ts';
 import { createSaveStore, type StorageLike } from './save/store.ts';
 import { createDialogue } from './ui/dialogue.ts';
+import { formatTime } from './ui/format.ts';
 import { createHud } from './ui/hud.ts';
 import { routeKey, shouldPreventDefault, toKey } from './ui/input.ts';
 import { detectInputCapabilities, needsKeyboard } from './ui/keyboard.ts';
@@ -31,6 +32,7 @@ const MAX_FRAME_DELTA_MS = 100;
 const RESIZE_DEBOUNCE_MS = 150;
 const STARTING_WORLD = 1;
 const SAVED_NOTICE_MS = 2000;
+const STOPWATCH_REFRESH_MS = 100;
 
 function browserStorage(): StorageLike | undefined {
   try {
@@ -109,6 +111,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
   let savedNotice = false;
   let savedTimer: number | undefined;
   let game: Game | undefined;
+  let stopwatch: number | undefined;
 
   function persist(): boolean {
     unsaved = !store.write(save);
@@ -127,10 +130,21 @@ export async function startApp(root: HTMLElement): Promise<void> {
     refresh();
   }
 
-  function notice(status: string): string {
+  function notice(view: GameView): string {
     if (unsaved) return 'Unsaved: storage unavailable';
     if (savedNotice) return 'Saved';
-    return status === 'finished' ? 'More levels soon' : '';
+    if (view.caught) return 'Caught! Back to the start of the room';
+    return view.status === 'finished' ? 'More levels soon' : '';
+  }
+
+  function syncStopwatch(view: GameView): void {
+    const running = view.elapsedMs !== undefined && view.status === 'playing';
+    if (running && stopwatch === undefined) {
+      stopwatch = window.setInterval(refresh, STOPWATCH_REFRESH_MS);
+    } else if (!running && stopwatch !== undefined) {
+      window.clearInterval(stopwatch);
+      stopwatch = undefined;
+    }
   }
 
   function refresh(): void {
@@ -143,10 +157,12 @@ export async function startApp(root: HTMLElement): Promise<void> {
       par: view.par,
       lastKey: view.lastKey,
       lastKeyLocked: view.lastKeyLocked,
+      time: view.elapsedMs === undefined ? '' : formatTime(view.elapsedMs),
       playerName: save.name,
-      notice: notice(view.status),
+      notice: notice(view),
     });
     dialogue.show(view.dialogue);
+    syncStopwatch(view);
   }
 
   function openMenu(): void {
@@ -159,6 +175,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
         id: level.id,
         name: levelNames.get(level.id) ?? '',
         stars: save.levels[level.id]?.stars ?? 0,
+        time: save.levels[level.id]?.time,
         locked: !isUnlocked(levelIds, save, level.id),
         current: level.id === current,
       })),
@@ -197,6 +214,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       bumpOffset: animator.bumpOffset,
       pops: animator.pops,
       collected: current.collected,
+      hazards: current.hazards.map((cell) => ({ x: cell.col, y: cell.row })),
       cursorVisible: reducedMotion || cursorVisible(now, current.lastInputAt),
       embers: embers.particles,
     });
@@ -233,9 +251,17 @@ export async function startApp(root: HTMLElement): Promise<void> {
         save = setCurrent(save, level.id);
         persist();
       },
-      levelCompleted: (level, keystrokes) => {
+      levelCompleted: (level, keystrokes, elapsedMs) => {
         const par = game?.view.par ?? keystrokes;
-        save = recordClear(save, level.id, keystrokes, stars(keystrokes, par));
+        save = recordClear(
+          save,
+          level.id,
+          keystrokes,
+          stars(keystrokes, par),
+          elapsedMs === undefined
+            ? undefined
+            : Math.max(Math.round(elapsedMs), 1),
+        );
         persist();
       },
       changed: refresh,

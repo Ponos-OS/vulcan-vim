@@ -1,7 +1,7 @@
 import { createState, step } from '../engine.ts';
-import type { Key } from '../types.ts';
+import type { Key, Position } from '../types.ts';
 import { GOAL_RULES } from './goals/index.ts';
-import { parseLayout } from './layout.ts';
+import { parseLayout, roomsOf } from './layout.ts';
 import type {
   LevelData,
   LevelEvent,
@@ -13,18 +13,29 @@ export function startLevel(
   level: LevelData,
   allowedKeys: ReadonlySet<Key>,
 ): LevelSession {
-  const layout = parseLayout(level);
-  const rule = goalRule(level);
+  return enterRoom(
+    {
+      level,
+      rooms: roomsOf(level),
+      rules: { allowedKeys },
+      keystrokes: 0,
+    },
+    0,
+  );
+}
+
+function enterRoom(
+  base: Pick<LevelSession, 'level' | 'rooms' | 'rules' | 'keystrokes'>,
+  room: number,
+): LevelSession {
+  const { text, markers } = base.rooms[room] as LevelSession['rooms'][number];
+  const layout = parseLayout({ markers });
   return {
-    level,
+    ...base,
+    room,
     layout,
-    rules: { allowedKeys },
-    engine: createState(level.text, {
-      cursor: layout.start,
-      blocked: layout.walls,
-    }),
-    goal: rule.start(layout),
-    keystrokes: 0,
+    engine: createState(text, { cursor: layout.start, blocked: layout.walls }),
+    goal: goalRule(base.level).start(layout),
     status: 'playing',
   };
 }
@@ -34,26 +45,38 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
 
   const rule = goalRule(session.level);
   const stepped = step(session.engine, key, session.rules);
+  const keystrokes = session.keystrokes + 1;
   const updated = rule.update(session.goal, {
     layout: session.layout,
     cursor: stepped.state.cursor,
+    keystrokes,
   });
-  const keystrokes = session.keystrokes + 1;
-  const complete = rule.isComplete(updated.goal, session.layout);
-
   const events: LevelEvent[] = [...stepped.events, ...updated.events];
+  const counted = { ...session, keystrokes };
+
+  if (updated.events.some((event) => event.type === 'caught'))
+    return { session: enterRoom(counted, session.room), events };
+
+  const complete = rule.isComplete(updated.goal, session.layout);
+  if (complete && session.room + 1 < session.rooms.length) {
+    events.push({ type: 'roomChanged', room: session.room + 1 });
+    return { session: enterRoom(counted, session.room + 1), events };
+  }
   if (complete) events.push({ type: 'completed', keystrokes });
 
   return {
     session: {
-      ...session,
+      ...counted,
       engine: stepped.state,
       goal: updated.goal,
-      keystrokes,
       status: complete ? 'complete' : 'playing',
     },
     events,
   };
+}
+
+export function hazardsOf(session: LevelSession): readonly Position[] {
+  return goalRule(session.level).hazards?.(session.goal) ?? [];
 }
 
 function goalRule(level: LevelData) {

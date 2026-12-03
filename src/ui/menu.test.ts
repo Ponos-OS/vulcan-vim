@@ -10,6 +10,14 @@ const model: MenuModel = {
     { id: '1.1', name: 'First', stars: 3, locked: false, current: false },
     { id: '1.2', name: 'Second', stars: 0, locked: false, current: true },
     { id: '1.3', name: 'Third', stars: 0, locked: true, current: false },
+    {
+      id: '1.4',
+      name: 'Fourth',
+      stars: 3,
+      time: 24500,
+      locked: false,
+      current: false,
+    },
   ],
 };
 
@@ -60,6 +68,7 @@ describe('menu', () => {
       '★★★ 1.1 First',
       '☆☆☆ 1.2 Second',
       '🔒 1.3 Third',
+      '★★★ 1.4 Fourth  0:24.5',
     ]);
     expect((buttons[2] as HTMLButtonElement).disabled).toBe(true);
   });
@@ -95,6 +104,9 @@ describe('menu', () => {
     expect(document.activeElement?.textContent).toContain('1.1');
 
     press('ArrowDown');
+    press('ArrowDown');
+    expect(document.activeElement?.textContent).toContain('1.4');
+
     press('ArrowDown');
     expect(document.activeElement?.tagName).toBe('INPUT');
 

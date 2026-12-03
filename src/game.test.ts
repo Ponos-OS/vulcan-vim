@@ -24,7 +24,12 @@ function setup(levels: LevelData[]) {
   const game = createGame({
     levels,
     animator,
-    renderer: { setLevel: (shownLevel) => shown.push(shownLevel.id) },
+    renderer: { setLevel: () => {} },
+    listener: {
+      levelStarted: (started) => shown.push(started.id),
+      levelCompleted: () => {},
+      changed: () => {},
+    },
     now: () => clock,
     later: (callback, ms) => timers.push({ callback, ms }),
     wake: () => wakes++,
@@ -257,5 +262,122 @@ describe('npc dialogue', () => {
 
     expect(game.view.keystrokes).toBe(1);
     expect(game.layout.start.col).toBe(0);
+  });
+});
+
+function roomsGame(extra: Partial<LevelData> = {}) {
+  const rooms: string[] = [];
+  const completed: (number | undefined)[] = [];
+  const animator = createAnimator({ reducedMotion: false });
+  let clock = 0;
+  const game = createGame({
+    levels: [
+      {
+        ...level('1.1', ['@*']),
+        rooms: [{ text: ['   '], markers: ['@ *'] }],
+        ...extra,
+      },
+    ],
+    animator,
+    renderer: { setLevel: (room) => rooms.push(room.text.join('|')) },
+    listener: {
+      levelStarted: () => {},
+      levelCompleted: (_level, _keystrokes, elapsedMs) =>
+        completed.push(elapsedMs),
+      changed: () => {},
+    },
+    now: () => clock,
+    later: () => {},
+    wake: () => {},
+  });
+  return {
+    game,
+    animator,
+    rooms,
+    completed,
+    setClock: (value: number) => {
+      clock = value;
+    },
+  };
+}
+
+describe('rooms in the game', () => {
+  it('shows the next room and resets the cursor and coins', () => {
+    const { game, animator, rooms } = roomsGame();
+
+    game.handleKey('l', 0);
+
+    expect(rooms).toEqual(['  ', '   ']);
+    expect(game.layout.goal).toEqual({ row: 0, col: 2 });
+    expect(animator.cursor).toEqual({ x: 0, y: 0 });
+    expect(game.view.status).toBe('playing');
+    expect(game.collected.size).toBe(0);
+  });
+});
+
+describe('stopwatch', () => {
+  it('is absent on an untimed level', () => {
+    const { game } = roomsGame();
+
+    expect(game.view.elapsedMs).toBeUndefined();
+  });
+
+  it('starts at the first key and stops at completion', () => {
+    const { game, setClock, completed } = roomsGame({ timed: true });
+    expect(game.view.elapsedMs).toBe(0);
+
+    setClock(1000);
+    expect(game.view.elapsedMs).toBe(0);
+
+    game.handleKey('l', 1000);
+    setClock(1500);
+    expect(game.view.elapsedMs).toBe(500);
+
+    game.handleKey('l', 2000);
+    game.handleKey('l', 4000);
+    setClock(9000);
+
+    expect(completed).toEqual([3000]);
+    expect(game.view.elapsedMs).toBe(3000);
+  });
+});
+
+describe('chase in the game', () => {
+  const chaseLevel = (): LevelData => ({
+    ...level('1.1', ['@ !  *']),
+    goal: { kind: 'chase' },
+  });
+
+  function chaseGame() {
+    const animator = createAnimator({ reducedMotion: false });
+    const game = createGame({
+      levels: [chaseLevel()],
+      animator,
+      renderer: { setLevel: () => {} },
+      now: () => 0,
+      later: () => {},
+      wake: () => {},
+    });
+    return { game, animator };
+  }
+
+  it('exposes the glitch as a hazard', () => {
+    const { game } = chaseGame();
+
+    expect(game.hazards).toEqual([{ row: 0, col: 2 }]);
+  });
+
+  it('flags a catch, restarts the room and clears the flag on the next key', () => {
+    const { game, animator } = chaseGame();
+
+    game.handleKey('l', 0);
+    game.handleKey('l', 1);
+
+    expect(game.view.caught).toBe(true);
+    expect(animator.cursor).toEqual({ x: 0, y: 0 });
+    expect(game.view.keystrokes).toBe(2);
+
+    game.handleKey('h', 2);
+    expect(game.view.caught).toBe(false);
   });
 });

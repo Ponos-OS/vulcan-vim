@@ -17,3 +17,10 @@ export function counterText(keystrokes: number, par: number): string {
 export function starsText(stars: number): string {
   return '★'.repeat(stars) + '☆'.repeat(3 - stars);
 }
+
+export function formatTime(ms: number): string {
+  const tenths = Math.floor(ms / 100);
+  const minutes = Math.floor(tenths / 600);
+  const seconds = Math.floor((tenths % 600) / 10);
+  return `${minutes}:${String(seconds).padStart(2, '0')}.${tenths % 10}`;
+}

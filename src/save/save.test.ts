@@ -61,6 +61,36 @@ describe('updates', () => {
   });
 });
 
+describe('best time', () => {
+  it('is stored only when the level was timed', () => {
+    const untimed = recordClear(newSave(), '1.1', 9, 2);
+    const timed = recordClear(newSave(), '1.6', 31, 3, 24500);
+
+    expect(untimed.levels['1.1']).toEqual({ stars: 2, best: 9 });
+    expect(timed.levels['1.6']).toEqual({ stars: 3, best: 31, time: 24500 });
+  });
+
+  it('only gets faster on a replay', () => {
+    let save = recordClear(newSave(), '1.6', 31, 3, 24500);
+    save = recordClear(save, '1.6', 40, 1, 30000);
+    expect(save.levels['1.6']?.time).toBe(24500);
+
+    save = recordClear(save, '1.6', 31, 3, 20100);
+    expect(save.levels['1.6']?.time).toBe(20100);
+  });
+
+  it('survives a round trip and rejects a bad value', () => {
+    const save = recordClear(newSave(), '1.6', 31, 3, 24500);
+    expect(parseSave(JSON.stringify(save))).toEqual(save);
+
+    const bad = JSON.stringify({
+      ...save,
+      levels: { '1.6': { stars: 3, best: 31, time: -5 } },
+    });
+    expect(parseSave(bad)).toBeUndefined();
+  });
+});
+
 describe('isUnlocked', () => {
   const ids = ['1.1', '1.2', '1.3'];
 

@@ -24,6 +24,7 @@ const COLOURS = [
   'teal',
   'treasure',
   'magic',
+  'danger',
 ] as const;
 type ColourName = (typeof COLOURS)[number];
 
@@ -35,6 +36,7 @@ export interface SceneFrame {
   readonly bumpOffset: Point;
   readonly pops: readonly Pop[];
   readonly collected: ReadonlySet<string>;
+  readonly hazards: readonly Point[];
   readonly cursorVisible: boolean;
   readonly embers: readonly Particle[];
 }
@@ -227,6 +229,10 @@ export function createRenderer(options: {
     }
     for (const [letter, npc] of layout.npcs) {
       glyph(ctx, g, 'teal', letter, ...at(npc.col, npc.row));
+    }
+
+    for (const hazard of frame.hazards) {
+      glyph(ctx, g, 'danger', '!', ...at(hazard.x, hazard.y));
     }
 
     drawPops(frame.pops, g);

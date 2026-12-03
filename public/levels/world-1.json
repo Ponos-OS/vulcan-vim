@@ -15,9 +15,7 @@
           ]
         }
       },
-      "goal": {
-        "kind": "reach"
-      },
+      "goal": { "kind": "reach" },
       "par": "llllllll"
     },
     {
@@ -34,9 +32,7 @@
           ]
         }
       },
-      "goal": {
-        "kind": "reach"
-      },
+      "goal": { "kind": "reach" },
       "par": "lllllljjhhhhhhjjllllll"
     },
     {
@@ -44,9 +40,7 @@
       "introduces": [],
       "text": ["        ", "        ", "        ", "        ", "        "],
       "markers": ["@ o  o o", "       o", " o o o o", " o      ", " o  o  o"],
-      "goal": {
-        "kind": "collect"
-      },
+      "goal": { "kind": "collect" },
       "par": "llllllljjhhhhhhjjllllll"
     },
     {
@@ -54,10 +48,95 @@
       "introduces": [],
       "text": ["       ", "       ", "       ", "       ", "       "],
       "markers": ["@ #    ", "  # ## ", "    #  ", "### # #", "     * "],
-      "goal": {
-        "kind": "reach"
-      },
+      "goal": { "kind": "reach" },
       "par": "jjllljjll"
+    },
+    {
+      "id": "1.5",
+      "introduces": [],
+      "text": [
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            "
+      ],
+      "markers": [
+        "@S          ",
+        "########### ",
+        "            ",
+        " ###########",
+        "            ",
+        "########### ",
+        "           *"
+      ],
+      "legend": {
+        "S": {
+          "name": "Path Keeper",
+          "lines": [
+            "A long way, isn't it? Pressing l eleven times in a row gets tiresome.",
+            "Vim has a shortcut for that. You will find it later."
+          ]
+        }
+      },
+      "goal": { "kind": "reach" },
+      "par": "llllllllllljjhhhhhhhhhhhjjllllllllllljj"
+    },
+    {
+      "id": "1.6",
+      "introduces": [],
+      "timed": true,
+      "text": ["      ", "      ", "      "],
+      "markers": ["@  o  ", "      ", "  o  *"],
+      "rooms": [
+        {
+          "text": ["       ", "       ", "       "],
+          "markers": ["@ o o o", "       ", "*      "]
+        },
+        {
+          "text": ["     ", "     ", "     ", "     ", "     "],
+          "markers": ["@    ", " o   ", "  o  ", "   o ", "    *"]
+        }
+      ],
+      "goal": { "kind": "collect" },
+      "par": "llljjhllllllllljjhhhhhhjljljljl"
+    },
+    {
+      "id": "1.7",
+      "introduces": [],
+      "text": [
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            ",
+        "            "
+      ],
+      "markers": [
+        "@S          ",
+        "            ",
+        " ########## ",
+        " #        # ",
+        " # !    * # ",
+        " #  ####### ",
+        " #          ",
+        "            "
+      ],
+      "legend": {
+        "S": {
+          "name": "Glitch Warden",
+          "lines": [
+            "That is the Glitch! After every second key it creeps one step toward you.",
+            "Walls slow it down. If it touches you, the room starts over."
+          ]
+        }
+      },
+      "goal": { "kind": "chase" },
+      "par": "jjjjjjjllljlhhkkkllllll"
     }
   ]
 }

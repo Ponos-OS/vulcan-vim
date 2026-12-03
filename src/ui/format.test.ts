@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { counterText, keycapLabel, starsText } from './format.ts';
+import { counterText, formatTime, keycapLabel, starsText } from './format.ts';
 
 describe('keycapLabel', () => {
   it('names the keys that have no visible character', () => {
@@ -28,5 +28,14 @@ describe('starsText', () => {
   it('fills the earned stars', () => {
     expect(starsText(2)).toBe('★★☆');
     expect(starsText(0)).toBe('☆☆☆');
+  });
+});
+
+describe('formatTime', () => {
+  it('shows minutes, seconds and tenths', () => {
+    expect(formatTime(0)).toBe('0:00.0');
+    expect(formatTime(24550)).toBe('0:24.5');
+    expect(formatTime(61000)).toBe('1:01.0');
+    expect(formatTime(600999)).toBe('10:00.9');
   });
 });

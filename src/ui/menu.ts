@@ -1,9 +1,10 @@
-import { starsText } from './format.ts';
+import { formatTime, starsText } from './format.ts';
 
 export interface MenuLevel {
   readonly id: string;
   readonly name: string;
   readonly stars: number;
+  readonly time?: number;
   readonly locked: boolean;
   readonly current: boolean;
 }
@@ -80,7 +81,11 @@ export function createMenu(handlers: MenuHandlers): Menu {
       choose.type = 'button';
       choose.disabled = level.locked;
       choose.classList.toggle('current', level.current);
-      choose.textContent = `${level.locked ? '🔒' : starsText(level.stars)} ${level.id} ${level.name}`;
+      const label = `${level.locked ? '🔒' : starsText(level.stars)} ${level.id} ${level.name}`;
+      choose.textContent =
+        level.time === undefined
+          ? label
+          : `${label}  ${formatTime(level.time)}`;
       choose.addEventListener('click', () => handlers.onSelect(level.id));
       item.append(choose);
       list.append(item);

@@ -6,6 +6,7 @@ export const FIRST_LEVEL = '1.1';
 export interface LevelRecord {
   readonly stars: 1 | 2 | 3;
   readonly best: number;
+  readonly time?: number;
 }
 
 export interface SaveData {
@@ -42,15 +43,25 @@ export function recordClear(
   levelId: string,
   keystrokes: number,
   stars: 1 | 2 | 3,
+  timeMs?: number,
 ): SaveData {
   const previous = save.levels[levelId];
-  const record: LevelRecord = previous
-    ? {
-        stars: Math.max(previous.stars, stars) as 1 | 2 | 3,
-        best: Math.min(previous.best, keystrokes),
-      }
-    : { stars, best: keystrokes };
+  const time = fastest(previous?.time, timeMs);
+  const record: LevelRecord = {
+    stars: previous ? (Math.max(previous.stars, stars) as 1 | 2 | 3) : stars,
+    best: previous ? Math.min(previous.best, keystrokes) : keystrokes,
+    ...(time === undefined ? {} : { time }),
+  };
   return { ...save, levels: { ...save.levels, [levelId]: record } };
+}
+
+function fastest(
+  previous: number | undefined,
+  current: number | undefined,
+): number | undefined {
+  if (previous === undefined) return current;
+  if (current === undefined) return previous;
+  return Math.min(previous, current);
 }
 
 export function isUnlocked(
@@ -80,7 +91,11 @@ export function parseSave(raw: string | null): SaveData | undefined {
   const cleaned: Record<string, LevelRecord> = {};
   for (const [id, record] of Object.entries(levels)) {
     if (!isLevelRecord(record)) return undefined;
-    cleaned[id] = { stars: record.stars, best: record.best };
+    cleaned[id] = {
+      stars: record.stars,
+      best: record.best,
+      ...(record.time === undefined ? {} : { time: record.time }),
+    };
   }
   return {
     version: SAVE_VERSION,
@@ -96,11 +111,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isLevelRecord(value: unknown): value is LevelRecord {
   if (!isRecord(value)) return false;
-  const { stars, best } = value;
+  const { stars, best, time } = value;
   return (
     (stars === 1 || stars === 2 || stars === 3) &&
-    typeof best === 'number' &&
-    Number.isInteger(best) &&
-    best > 0
+    isPositiveInteger(best) &&
+    (time === undefined || isPositiveInteger(time))
   );
+}
+
+function isPositiveInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0;
 }
