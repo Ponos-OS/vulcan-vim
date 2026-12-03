@@ -1,108 +1,249 @@
 import { describe, expect, it } from 'vitest';
 
-import { play, startLevel, hazardsOf } from '../play.ts';
+import { parseLayout } from '../layout.ts';
+import { hazardsOf, play, startLevel, tick } from '../play.ts';
 import type { LevelData, LevelEvent, LevelSession } from '../types.ts';
 import { chase } from './chase.ts';
 
 const keys = new Set(['h', 'j', 'k', 'l']);
 
-function level(markers: string[]): LevelData {
+type Targets = readonly (readonly [number, number])[];
+
+function level(markers: string[], targets: Targets = [[0, 0]]): LevelData {
   return {
     id: '1.7',
     introduces: [],
     text: markers.map((line) => ' '.repeat(line.length)),
     markers,
-    goal: { kind: 'chase' },
+    goal: { kind: 'chase', patrols: targets.map((target) => [target]) },
     par: 'l',
   };
 }
 
-function run(data: LevelData, pressed: string) {
-  let session: LevelSession = startLevel(data, keys);
+function press(session: LevelSession, pressed: string) {
+  let current = session;
   const events: LevelEvent[] = [];
   for (const key of pressed) {
-    const result = play(session, key);
-    session = result.session;
+    const result = play(current, key);
+    current = result.session;
     events.push(...result.events);
   }
-  return { session, events };
+  return { session: current, events };
 }
 
-describe('chase validation', () => {
-  it('needs a glitch and an exit', () => {
-    const layout = (markers: string[]) =>
-      startLevel(level(markers), keys).layout;
+function ticks(session: LevelSession, count: number) {
+  let current = session;
+  const events: LevelEvent[] = [];
+  const seen: ReturnType<typeof hazardsOf>[] = [];
+  for (let i = 0; i < count; i++) {
+    const result = tick(current);
+    current = result.session;
+    events.push(...result.events);
+    seen.push(hazardsOf(current));
+  }
+  return { session: current, events, seen };
+}
 
-    expect(chase.validate(layout(['@!*']), { kind: 'chase' })).toEqual([]);
-    expect(chase.validate(layout(['@ *']), { kind: 'chase' })).toEqual([
+const RING = ['#####', '#!  #', '# # #', '#   #', '#####'];
+const RING_ROUTE = [
+  { row: 2, col: 1 },
+  { row: 3, col: 1 },
+  { row: 3, col: 2 },
+  { row: 3, col: 3 },
+  { row: 2, col: 3 },
+  { row: 1, col: 3 },
+  { row: 1, col: 2 },
+  { row: 1, col: 1 },
+];
+
+describe('chase validation', () => {
+  const layoutOf = (markers: string[]) => parseLayout({ markers });
+  const data = (targets: Targets) => ({
+    kind: 'chase',
+    patrols: targets.map((target) => [target]),
+  });
+
+  it('needs a glitch and an exit', () => {
+    expect(chase.validate(layoutOf(['@!*']), data([[0, 0]]))).toEqual([]);
+    expect(chase.validate(layoutOf(['@ *']), data([]))).toEqual([
       'chase needs a "!" marker',
     ]);
-    expect(chase.validate(layout(['@! ']), { kind: 'chase' })).toEqual([
+    expect(chase.validate(layoutOf(['@! ']), data([[0, 0]]))).toEqual([
       'chase needs a "*" marker',
     ]);
+  });
+
+  it('needs a non-empty patrol route per glitch', () => {
+    const empty = { kind: 'chase', patrols: [[]] };
+
+    expect(chase.validate(layoutOf(['@!*']), empty)).toEqual([
+      'chase needs a patrol route per "!" marker',
+    ]);
+  });
+
+  it('needs one patrol route per glitch', () => {
+    const problem = ['chase needs a patrol route per "!" marker'];
+
+    expect(chase.validate(layoutOf(['@!!*']), data([[0, 0]]))).toEqual(problem);
+    expect(chase.validate(layoutOf(['@!*']), { kind: 'chase' })).toEqual(
+      problem,
+    );
+    expect(
+      chase.validate(
+        layoutOf(['@!!*']),
+        data([
+          [0, 0],
+          [1, 1],
+        ]),
+      ),
+    ).toEqual([]);
   });
 });
 
 describe('chase', () => {
-  it('draws the glitch where it starts', () => {
-    const session = startLevel(level(['@     *', '   !   ']), keys);
+  it('draws every glitch where it starts', () => {
+    const session = startLevel(
+      level(
+        ['@     *', '   !  !'],
+        [
+          [0, 0],
+          [0, 0],
+        ],
+      ),
+      keys,
+    );
 
-    expect(hazardsOf(session)).toEqual([{ row: 1, col: 3 }]);
+    expect(hazardsOf(session)).toEqual([
+      { row: 1, col: 3 },
+      { row: 1, col: 6 },
+    ]);
   });
 
-  it('steps the glitch towards the cursor after every second key', () => {
-    const data = level(['@      ', '       ', '      !']);
-    let session = startLevel(data, keys);
+  it('does not move the glitch when keys are pressed', () => {
+    const data = level(['#####', '#@  #', '# ! #', '#####']);
+    const { session } = press(startLevel(data, keys), 'lllhhhjk');
 
-    session = play(session, 'l').session;
-    expect(hazardsOf(session)).toEqual([{ row: 2, col: 6 }]);
-
-    session = play(session, 'l').session;
-    expect(hazardsOf(session)).toEqual([{ row: 2, col: 5 }]);
+    expect(hazardsOf(session)).toEqual([{ row: 2, col: 2 }]);
   });
 
-  it('moves along the longer axis first', () => {
-    const data = level(['@  ', '   ', '   ', '   ', '  !']);
-    const { session } = run(data, 'll');
+  it('circles the block it targets, over and over', () => {
+    const data = level([...RING, '#@  #'], [[2, 2]]);
+    const { seen } = ticks(startLevel(data, keys), 16);
 
-    expect(hazardsOf(session)).toEqual([{ row: 3, col: 2 }]);
+    expect(seen.slice(0, 8).map(([cell]) => cell)).toEqual(RING_ROUTE);
+    expect(seen.slice(8)).toEqual(seen.slice(0, 8));
   });
 
-  it('falls back to the other axis when a wall blocks the first', () => {
-    const data = level(['@   ', '    ', '  #!']);
-    const { session } = run(data, 'hh');
+  it('circles the other way round when it starts heading the other way', () => {
+    const data = level(
+      ['#####', '# ! #', '# # #', '#   #', '#####', '#@  #'],
+      [[2, 2]],
+    );
+    const { seen } = ticks(startLevel(data, keys), 3);
 
-    expect(hazardsOf(session)).toEqual([{ row: 1, col: 3 }]);
+    expect(seen.map(([cell]) => cell)).toEqual([
+      { row: 1, col: 1 },
+      { row: 2, col: 1 },
+      { row: 3, col: 1 },
+    ]);
   });
 
-  it('stays put when both directions are blocked', () => {
-    const data = level(['@#', '#!']);
-    const { session } = run(data, 'hh');
+  it('only turns back at a dead end', () => {
+    const data = level(['#####', '#!  #', '#####', '#@  #'], [[1, 4]]);
+    const { seen } = ticks(startLevel(data, keys), 5);
 
+    expect(seen.map(([cell]) => cell?.col)).toEqual([2, 3, 2, 1, 2]);
+  });
+
+  it('stays put when it is boxed in', () => {
+    const data = level(['###', '#!#', '###', '#@ '], [[0, 0]]);
+    const { seen } = ticks(startLevel(data, keys), 2);
+
+    expect(seen).toEqual([[{ row: 1, col: 1 }], [{ row: 1, col: 1 }]]);
+  });
+
+  it('moves on to the next waypoint once it gets there, and loops back', () => {
+    const data: LevelData = {
+      ...level(['#######', '#!    #', '#######', '#@  #']),
+      goal: {
+        kind: 'chase',
+        patrols: [
+          [
+            [1, 5],
+            [1, 1],
+          ],
+        ],
+      },
+    };
+    const { seen } = ticks(startLevel(data, keys), 12);
+
+    expect(seen.map(([cell]) => cell?.col)).toEqual([
+      2, 3, 4, 5, 4, 3, 2, 1, 2, 3, 4, 5,
+    ]);
+  });
+
+  it('runs the same route every time, whatever the cursor does', () => {
+    const data = level([...RING, '#@  #'], [[2, 2]]);
+    const route = (pressed: string) => {
+      let session = startLevel(data, keys);
+      const cells = [];
+      for (const key of pressed) {
+        session = play(session, key).session;
+        session = tick(session).session;
+        cells.push(hazardsOf(session));
+      }
+      return cells;
+    };
+
+    expect(route('lhlhlhlh')).toEqual(route('jjjkkkll'));
+  });
+
+  it('gives each glitch its own route', () => {
+    const data = level(
+      ['#######', '#!   !#', '# ### #', '#     #', '#######', '#@  #'],
+      [
+        [2, 3],
+        [2, 3],
+      ],
+    );
+    const { seen } = ticks(startLevel(data, keys), 2);
+
+    expect(seen[0]).toEqual([
+      { row: 2, col: 1 },
+      { row: 1, col: 4 },
+    ]);
+  });
+
+  it('catches a cursor that stands still when a glitch reaches it', () => {
+    const data = level(['#####', '#!  #', '# # #', '#  @#', '#####'], [[2, 2]]);
+    const { session, events } = ticks(startLevel(data, keys), 4);
+
+    expect(events).toEqual([{ type: 'caught' }]);
+    expect(session.engine.cursor).toEqual({ row: 3, col: 3 });
     expect(hazardsOf(session)).toEqual([{ row: 1, col: 1 }]);
   });
 
-  it('catches the cursor and restarts the room keeping the count', () => {
-    const data = level(['@ !  *']);
-    const { session, events } = run(data, 'll');
+  it('keeps the keystroke count when a tick catches the cursor', () => {
+    const data = level(['#####', '#!  #', '# # #', '#  @#', '#####'], [[2, 2]]);
+    const started = press(startLevel(data, keys), 'hl').session;
+    const { session } = ticks(started, 4);
 
-    expect(events.filter((event) => event.type === 'caught')).toHaveLength(1);
-    expect(session.engine.cursor).toEqual({ row: 0, col: 0 });
-    expect(hazardsOf(session)).toEqual([{ row: 0, col: 2 }]);
     expect(session.keystrokes).toBe(2);
     expect(session.status).toBe('playing');
   });
 
-  it('catches the cursor when it walks onto the glitch', () => {
-    const data = level(['@!   *']);
-    const { events } = run(data, 'l');
+  it('catches the cursor when it walks onto a glitch', () => {
+    const data = level(['#####', '#@! #', '#####']);
+    const { session, events } = press(startLevel(data, keys), 'l');
 
-    expect(events.some((event) => event.type === 'caught')).toBe(true);
+    expect(events.filter((event) => event.type === 'caught')).toHaveLength(1);
+    expect(session.engine.cursor).toEqual({ row: 1, col: 1 });
+    expect(session.keystrokes).toBe(1);
   });
 
-  it('completes on the exit before the glitch can move', () => {
-    const data = level(['@*!']);
-    const { session, events } = run(data, 'l');
+  it('completes on the exit', () => {
+    const data = level(['#####', '#@*!#', '#####']);
+    const { session, events } = press(startLevel(data, keys), 'l');
 
     expect(session.status).toBe('complete');
     expect(events.at(-1)).toEqual({ type: 'completed', keystrokes: 1 });

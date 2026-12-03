@@ -81,6 +81,31 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
   };
 }
 
+export function tick(session: LevelSession): LevelPlayResult {
+  const rule = goalRule(session.level);
+  if (!rule.tick || session.status === 'complete') {
+    return { session, events: [] };
+  }
+  const updated = rule.tick(session.goal, {
+    layout: session.layout,
+    cursor: session.engine.cursor,
+  });
+  if (updated.events.some((event) => event.type === 'caught')) {
+    return {
+      session: enterRoom(session, session.room),
+      events: updated.events,
+    };
+  }
+  return {
+    session: { ...session, goal: updated.goal },
+    events: updated.events,
+  };
+}
+
+export function tickIntervalOf(session: LevelSession): number | undefined {
+  return goalRule(session.level).tickMs;
+}
+
 export function targetsOf(session: LevelSession): readonly Position[] {
   return goalRule(session.level).targets?.(session.goal) ?? [];
 }

@@ -14,6 +14,7 @@ export interface Npc {
 export interface GoalData {
   readonly kind: string;
   readonly targets?: readonly (readonly [number, number])[];
+  readonly patrols?: readonly (readonly (readonly [number, number])[])[];
 }
 
 export interface Room {
@@ -43,7 +44,7 @@ export interface LevelLayout {
   readonly start: Position;
   readonly walls: readonly Position[];
   readonly goal: Position | undefined;
-  readonly glitch: Position | undefined;
+  readonly glitches: readonly Position[];
   readonly coins: readonly Position[];
   readonly npcs: ReadonlyMap<string, Position>;
 }

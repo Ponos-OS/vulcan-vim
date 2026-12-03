@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createAnimator } from './anim/animator.ts';
 import type { LevelData } from './core/level/types.ts';
+import { GLITCH_STEP_MS } from './core/level/goals/chase.ts';
 import { bumpDirection, createGame, NEXT_LEVEL_DELAY_MS } from './game.ts';
 
 function level(id: string, markers: string[], goal = 'reach'): LevelData {
@@ -344,14 +345,18 @@ describe('stopwatch', () => {
 
 describe('chase in the game', () => {
   const chaseLevel = (): LevelData => ({
-    ...level('1.1', ['@ !  *']),
-    goal: { kind: 'chase' },
+    ...level('1.1', ['#######', '#@ !  #', '#######']),
+    goal: { kind: 'chase', patrols: [[[1, 6]]] },
   });
 
-  function chaseGame() {
+  function chaseGame(markers?: string[]) {
     const animator = createAnimator({ reducedMotion: false });
+    const data = {
+      ...chaseLevel(),
+      legend: { S: { name: 'Warden', lines: ['Careful.'] } },
+    };
     const game = createGame({
-      levels: [chaseLevel()],
+      levels: [markers ? { ...data, markers, text: markers } : data],
       animator,
       renderer: { setLevel: () => {} },
       now: () => 0,
@@ -364,7 +369,7 @@ describe('chase in the game', () => {
   it('exposes the glitch as a hazard', () => {
     const { game } = chaseGame();
 
-    expect(game.hazards).toEqual([{ row: 0, col: 2 }]);
+    expect(game.hazards).toEqual([{ row: 1, col: 3 }]);
   });
 
   it('flags a catch, restarts the room and clears the flag on the next key', () => {
@@ -374,11 +379,66 @@ describe('chase in the game', () => {
     game.handleKey('l', 1);
 
     expect(game.view.caught).toBe(true);
-    expect(animator.cursor).toEqual({ x: 0, y: 0 });
+    expect(animator.cursor).toEqual({ x: 1, y: 1 });
     expect(game.view.keystrokes).toBe(2);
 
     game.handleKey('h', 2);
     expect(game.view.caught).toBe(false);
+  });
+
+  it('keeps the glitch still until the first key and then runs its own clock', () => {
+    const { game } = chaseGame();
+
+    expect(game.nextTickIn(0)).toBeUndefined();
+
+    game.handleKey('h', 100);
+    expect(game.nextTickIn(100)).toBe(GLITCH_STEP_MS);
+    expect(game.nextTickIn(100 + GLITCH_STEP_MS - 1)).toBe(1);
+  });
+
+  it('does not move the glitch before its time is up', () => {
+    const { game } = chaseGame();
+    game.handleKey('h', 0);
+
+    game.tick(GLITCH_STEP_MS - 1);
+
+    expect(game.hazards).toEqual([{ row: 1, col: 3 }]);
+  });
+
+  it('moves the glitch with no key pressed and schedules the next step', () => {
+    const { game } = chaseGame(['#########', '#@  !   #', '#########']);
+    game.handleKey('h', 0);
+
+    game.tick(GLITCH_STEP_MS);
+
+    expect(game.hazards).toEqual([{ row: 1, col: 3 }]);
+    expect(game.nextTickIn(GLITCH_STEP_MS)).toBe(GLITCH_STEP_MS);
+  });
+
+  it('pauses the clock while a dialogue is open', () => {
+    const { game } = chaseGame(['#########', '#@S !   #', '#########']);
+    game.handleKey('l', 0);
+
+    expect(game.view.dialogue).toBeDefined();
+    expect(game.nextTickIn(0)).toBeUndefined();
+
+    game.tick(10 * GLITCH_STEP_MS);
+    expect(game.hazards).toEqual([{ row: 1, col: 4 }]);
+
+    game.handleKey('h', 5000);
+    expect(game.nextTickIn(5000)).toBe(GLITCH_STEP_MS);
+  });
+
+  it('catches a cursor that stands still and waits for a key before the clock restarts', () => {
+    const { game, animator } = chaseGame(['#####', '#@! #', '#####']);
+    game.handleKey('h', 0);
+
+    game.tick(GLITCH_STEP_MS);
+
+    expect(game.view.caught).toBe(true);
+    expect(animator.cursor).toEqual({ x: 1, y: 1 });
+    expect(game.hazards).toEqual([{ row: 1, col: 2 }]);
+    expect(game.nextTickIn(GLITCH_STEP_MS)).toBeUndefined();
   });
 });
 

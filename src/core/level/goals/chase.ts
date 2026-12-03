@@ -3,71 +3,123 @@ import type { Position } from '../../types.ts';
 import type { LevelEvent } from '../types.ts';
 import { defineGoalRule } from './types.ts';
 
-export const GLITCH_STEP_EVERY = 2;
+export const GLITCH_STEP_MS = 500;
+
+// Up, left, down, right: the order that breaks ties between equally close cells.
+const HEADINGS: readonly Position[] = [
+  { row: -1, col: 0 },
+  { row: 0, col: -1 },
+  { row: 1, col: 0 },
+  { row: 0, col: 1 },
+];
+const START_HEADING = HEADINGS[1] as Position;
+
+interface Glitch {
+  readonly at: Position;
+  readonly heading: Position;
+  readonly route: readonly Position[];
+  readonly stop: number;
+}
 
 interface ChaseState {
-  readonly glitch: Position;
-  readonly turns: number;
+  readonly glitches: readonly Glitch[];
   readonly reached: boolean;
 }
 
 export const chase = defineGoalRule<ChaseState>({
-  validate: ({ glitch, goal }) => [
-    ...(glitch ? [] : ['chase needs a "!" marker']),
+  validate: ({ glitches, goal }, { patrols }) => [
+    ...(glitches.length > 0 ? [] : ['chase needs a "!" marker']),
     ...(goal ? [] : ['chase needs a "*" marker']),
+    ...(patrols?.length === glitches.length &&
+    patrols.every((route) => route.length > 0)
+      ? []
+      : ['chase needs a patrol route per "!" marker']),
   ],
-  start: ({ glitch }) => ({
-    glitch: glitch as Position,
-    turns: 0,
+  start: ({ glitches }, { patrols = [] }) => ({
+    glitches: glitches.map((at, index) => ({
+      at,
+      heading: START_HEADING,
+      route: (patrols[index] ?? []).map(toPosition),
+      stop: 0,
+    })),
     reached: false,
   }),
   update: (goal, { layout, cursor }) => {
-    const reached =
-      layout.goal?.row === cursor.row && layout.goal.col === cursor.col;
-    if (reached) {
-      return { goal: { ...goal, reached }, events: [] };
+    if (layout.goal && sameCell(layout.goal, cursor)) {
+      return { goal: { ...goal, reached: true }, events: [] };
     }
-
-    const caught: LevelEvent[] = [{ type: 'caught' }];
-    if (sameCell(goal.glitch, cursor)) {
-      return { goal, events: caught };
-    }
-
-    const turns = goal.turns + 1;
-    if (turns % GLITCH_STEP_EVERY !== 0) {
-      return { goal: { ...goal, turns }, events: [] };
-    }
-
-    const glitch = stepToward(goal.glitch, cursor, layout.walls);
-    const next = { ...goal, glitch, turns };
-    return { goal: next, events: sameCell(glitch, cursor) ? caught : [] };
+    return { goal, events: touches(goal, cursor) };
+  },
+  tickMs: GLITCH_STEP_MS,
+  tick: (goal, { layout, cursor }) => {
+    const walls = new Set(layout.walls.map((w) => cellKey(w.row, w.col)));
+    const next = {
+      ...goal,
+      glitches: goal.glitches.map((glitch) => advance(glitch, walls)),
+    };
+    return { goal: next, events: touches(next, cursor) };
   },
   isComplete: (goal) => goal.reached,
-  hazards: (goal) => [goal.glitch],
+  hazards: (goal) => goal.glitches.map((glitch) => glitch.at),
 });
+
+function toPosition([row, col]: readonly [number, number]): Position {
+  return { row, col };
+}
 
 function sameCell(a: Position, b: Position): boolean {
   return a.row === b.row && a.col === b.col;
 }
 
-function stepToward(
-  from: Position,
-  target: Position,
-  walls: readonly Position[],
-): Position {
-  const blocked = new Set(walls.map((wall) => cellKey(wall.row, wall.col)));
-  const dRow = Math.sign(target.row - from.row);
-  const dCol = Math.sign(target.col - from.col);
-  const vertical = { row: from.row + dRow, col: from.col };
-  const horizontal = { row: from.row, col: from.col + dCol };
-  const horizontalFirst =
-    Math.abs(target.col - from.col) >= Math.abs(target.row - from.row);
-  const options = horizontalFirst
-    ? [horizontal, vertical]
-    : [vertical, horizontal];
-  const open = options.find(
-    (cell) =>
-      !sameCell(cell, from) && !blocked.has(cellKey(cell.row, cell.col)),
+function touches(goal: ChaseState, cursor: Position): LevelEvent[] {
+  return goal.glitches.some((glitch) => sameCell(glitch.at, cursor))
+    ? [{ type: 'caught' }]
+    : [];
+}
+
+function distanceSteps(a: Position, b: Position): number {
+  return Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+}
+
+function distanceSquared(a: Position, b: Position): number {
+  return (a.row - b.row) ** 2 + (a.col - b.col) ** 2;
+}
+
+function advance(glitch: Glitch, walls: ReadonlySet<string>): Glitch {
+  const arrived =
+    distanceSteps(glitch.at, glitch.route[glitch.stop] as Position) <= 1;
+  const stop = arrived ? (glitch.stop + 1) % glitch.route.length : glitch.stop;
+  const patrol = glitch.route[stop] as Position;
+  const behind = { row: -glitch.heading.row, col: -glitch.heading.col };
+  const open = (heading: Position) =>
+    !walls.has(
+      cellKey(glitch.at.row + heading.row, glitch.at.col + heading.col),
+    );
+  const forward = HEADINGS.filter(
+    (heading) => !sameCell(heading, behind) && open(heading),
   );
-  return open ?? from;
+  const options = forward.length > 0 ? forward : [behind].filter(open);
+
+  let best: Position | undefined;
+  let bestDistance = Infinity;
+  for (const heading of options) {
+    const cell = {
+      row: glitch.at.row + heading.row,
+      col: glitch.at.col + heading.col,
+    };
+    const distance = distanceSquared(cell, patrol);
+    if (distance < bestDistance) {
+      best = heading;
+      bestDistance = distance;
+    }
+  }
+  if (!best) {
+    return glitch;
+  }
+  return {
+    ...glitch,
+    stop,
+    heading: best,
+    at: { row: glitch.at.row + best.row, col: glitch.at.col + best.col },
+  };
 }

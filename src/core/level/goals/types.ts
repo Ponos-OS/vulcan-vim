@@ -12,7 +12,17 @@ export interface GoalProgress {
   readonly total: number;
 }
 
+export interface GoalTick {
+  readonly layout: LevelLayout;
+  readonly cursor: Position;
+}
+
 export interface GoalRule {
+  tickMs?: number;
+  tick?(
+    goal: unknown,
+    context: GoalTick,
+  ): { goal: unknown; events: LevelEvent[] };
   validate(layout: LevelLayout, data: GoalData): string[];
   start(layout: LevelLayout, data: GoalData): unknown;
   update(
@@ -26,6 +36,8 @@ export interface GoalRule {
 }
 
 export interface TypedGoalRule<State> {
+  tickMs?: number;
+  tick?(goal: State, context: GoalTick): { goal: State; events: LevelEvent[] };
   validate(layout: LevelLayout, data: GoalData): string[];
   start(layout: LevelLayout, data: GoalData): State;
   update(

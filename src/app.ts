@@ -208,6 +208,11 @@ export async function startApp(root: HTMLElement): Promise<void> {
   let lastFrameAt = 0;
   let wasAnimating = false;
 
+  function soonest(...times: (number | undefined)[]): number | undefined {
+    const known = times.filter((time): time is number => time !== undefined);
+    return known.length === 0 ? undefined : Math.min(...known);
+  }
+
   function frame(now: number): FrameResult {
     const delta = Math.min(now - lastFrameAt, MAX_FRAME_DELTA_MS);
     lastFrameAt = now;
@@ -217,6 +222,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       return { animating: false };
     }
 
+    current.tick(now);
     const animating = animator.update(now);
     if (animating && wasAnimating) {
       quality.record(delta);
@@ -238,16 +244,16 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (animating) {
       return { animating: true };
     }
-    if (embers.isActive()) {
-      return { animating: false, wakeInMs: EMBER_FRAME_MS };
-    }
-    if (reducedMotion) {
-      return { animating: false };
-    }
-    return {
-      animating: false,
-      wakeInMs: msToNextBlinkEdge(now, current.lastInputAt) + 1,
-    };
+    const wakeIn = soonest(
+      embers.isActive() ? EMBER_FRAME_MS : undefined,
+      current.nextTickIn(now),
+      reducedMotion
+        ? undefined
+        : msToNextBlinkEdge(now, current.lastInputAt) + 1,
+    );
+    return wakeIn === undefined
+      ? { animating: false }
+      : { animating: false, wakeInMs: wakeIn };
   }
 
   const loop = createLoop(browserScheduler, frame);

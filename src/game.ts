@@ -6,6 +6,8 @@ import {
   progressOf,
   startLevel,
   targetsOf,
+  tick,
+  tickIntervalOf,
 } from './core/level/play.ts';
 import { parseKeys } from './core/level/keys.ts';
 import { parseLevelId } from './core/level/level-id.ts';
@@ -78,6 +80,8 @@ export interface Game {
   readonly view: GameView;
   allows(key: Key): boolean;
   handleKey(key: Key, now: number): void;
+  tick(now: number): void;
+  nextTickIn(now: number): number | undefined;
   goTo(levelId: string): void;
 }
 
@@ -114,6 +118,7 @@ export function createGame(deps: GameDeps): Game {
   let finishedAt: number | undefined;
   let finished = false;
   let epoch = 0;
+  let nextTickAt: number | undefined;
 
   function begin(index: number): void {
     levelIndex = index;
@@ -128,6 +133,7 @@ export function createGame(deps: GameDeps): Game {
     startedAt = undefined;
     finishedAt = undefined;
     finished = false;
+    nextTickAt = undefined;
     lastInputAt = deps.now();
     animator.reset({
       x: session.layout.start.col,
@@ -146,6 +152,7 @@ export function createGame(deps: GameDeps): Game {
 
   function startRoom(): void {
     collected = new Set();
+    nextTickAt = undefined;
     dialogue = undefined;
     animator.reset({
       x: session.layout.start.col,
@@ -176,6 +183,15 @@ export function createGame(deps: GameDeps): Game {
       }
     }
     return undefined;
+  }
+
+  function armClock(now: number): void {
+    const interval = tickIntervalOf(session);
+    if (interval === undefined || session.status !== 'playing' || caught) {
+      nextTickAt = undefined;
+      return;
+    }
+    nextTickAt ??= now + interval;
   }
 
   const startIndex = levels.findIndex((level) => level.id === deps.startAt);
@@ -238,10 +254,39 @@ export function createGame(deps: GameDeps): Game {
       }
     },
     allows: (key) => session.rules.allowedKeys.has(key),
+    nextTickIn(now) {
+      if (nextTickAt === undefined || dialogue) {
+        return undefined;
+      }
+      return Math.max(nextTickAt - now, 0);
+    },
+    tick(now) {
+      const interval = tickIntervalOf(session);
+      if (
+        interval === undefined ||
+        nextTickAt === undefined ||
+        dialogue ||
+        now < nextTickAt
+      ) {
+        return;
+      }
+      nextTickAt = now + interval;
+      const result = tick(session);
+      session = result.session;
+      if (result.events.some((event) => event.type === 'caught')) {
+        caught = true;
+        startRoom();
+      }
+      listener?.changed();
+    },
     handleKey(key, now) {
       lastInputAt = now;
       if (dialogue) {
         dialogue = undefined;
+        const interval = tickIntervalOf(session);
+        if (nextTickAt !== undefined && interval !== undefined) {
+          nextTickAt = now + interval;
+        }
         listener?.changed();
         deps.wake();
         return;
@@ -276,6 +321,7 @@ export function createGame(deps: GameDeps): Game {
           advance();
         }
       }
+      armClock(now);
       listener?.changed();
       deps.wake();
     },
