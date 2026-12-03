@@ -1,0 +1,308 @@
+import type { Particle } from '../anim/particles.ts';
+import type { Point, Pop } from '../anim/animator.ts';
+import { cellKey } from '../core/buffer.ts';
+import type { LevelData, LevelLayout } from '../core/level/types.ts';
+import { backingSize } from './backing-size.ts';
+import { buildAtlas, glyphRect } from './atlas.ts';
+import type { Backdrop } from './backdrop.ts';
+import {
+  cellSizeFor,
+  fitFontPx,
+  measureFontRatios,
+  type CellSize,
+  type FontRatios,
+} from './metrics.ts';
+import type { Palette } from './palette.ts';
+
+export const FONT_FAMILY =
+  'ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace';
+
+const COLOURS = [
+  'text',
+  'surface',
+  'wall',
+  'teal',
+  'treasure',
+  'magic',
+] as const;
+type ColourName = (typeof COLOURS)[number];
+
+const FIT = { min: 14, max: 64, fill: 0.8 } as const;
+const PANEL_PADDING = { cols: 2, rows: 1 } as const;
+
+export interface SceneFrame {
+  readonly cursor: Point;
+  readonly bumpOffset: Point;
+  readonly pops: readonly Pop[];
+  readonly collected: ReadonlySet<string>;
+  readonly cursorVisible: boolean;
+  readonly embers: readonly Particle[];
+}
+
+export interface Renderer {
+  setLevel(level: Pick<LevelData, 'text'>, layout: LevelLayout): void;
+  resize(width: number, height: number, devicePixelRatio: number): void;
+  draw(frame: SceneFrame): void;
+}
+
+interface Room {
+  readonly text: readonly string[];
+  readonly layout: LevelLayout;
+}
+
+interface Geometry {
+  readonly width: number;
+  readonly height: number;
+  readonly cell: CellSize;
+  readonly originX: number;
+  readonly originY: number;
+  readonly atlas: HTMLCanvasElement;
+  readonly background: HTMLCanvasElement;
+}
+
+export function createRenderer(options: {
+  canvas: HTMLCanvasElement;
+  palette: Palette;
+  backdrop: Backdrop;
+}): Renderer {
+  const { canvas, palette, backdrop } = options;
+  const ctx = context(canvas);
+  const ratios: FontRatios = measureFontRatios(ctx, FONT_FAMILY);
+  const colours = COLOURS.map((name) => palette[name]);
+
+  let room: Room | undefined;
+  let stage: { width: number; height: number; ratio: number } | undefined;
+  let geometry: Geometry | undefined;
+  let atlasCache: { fontPx: number; atlas: HTMLCanvasElement } | undefined;
+
+  function atlasFor(fontPx: number, cell: CellSize): HTMLCanvasElement {
+    if (atlasCache?.fontPx === fontPx) return atlasCache.atlas;
+    const atlas = buildAtlas(cell, fontPx, FONT_FAMILY, colours);
+    atlasCache = { fontPx, atlas };
+    return atlas;
+  }
+
+  function prepare(): void {
+    if (!room || !stage) return;
+    const width = backingSize(stage.width, stage.ratio);
+    const height = backingSize(stage.height, stage.ratio);
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.width = `${stage.width}px`;
+    canvas.style.height = `${stage.height}px`;
+
+    const cols = Math.max(...room.text.map((line) => line.length), 1);
+    const rows = room.text.length;
+    const fontCss = fitFontPx(
+      {
+        cols: cols + 2 * PANEL_PADDING.cols,
+        rows: rows + 2 * PANEL_PADDING.rows,
+      },
+      { width: stage.width, height: stage.height },
+      ratios,
+      FIT,
+    );
+    const fontPx = Math.round(fontCss * (width / stage.width));
+    const cell = cellSizeFor(fontPx, ratios);
+    const originX = Math.round((width - cols * cell.width) / 2);
+    const originY = Math.round((height - rows * cell.height) / 2);
+    const atlas = atlasFor(fontPx, cell);
+    const background = document.createElement('canvas');
+    background.width = width;
+    background.height = height;
+    const partial = {
+      width,
+      height,
+      cell,
+      originX,
+      originY,
+      atlas,
+      background,
+    };
+    paintBackground(context(background), room, partial);
+    geometry = partial;
+  }
+
+  function glyph(
+    target: CanvasRenderingContext2D,
+    g: Geometry,
+    colour: ColourName,
+    char: string,
+    x: number,
+    y: number,
+  ): void {
+    const rect = glyphRect(g.cell, COLOURS.indexOf(colour), char);
+    target.drawImage(
+      g.atlas,
+      rect.sx,
+      rect.sy,
+      rect.sw,
+      rect.sh,
+      Math.round(x),
+      Math.round(y),
+      g.cell.width,
+      g.cell.height,
+    );
+  }
+
+  function paintBackground(
+    target: CanvasRenderingContext2D,
+    current: Room,
+    g: Geometry,
+  ): void {
+    const sky = target.createLinearGradient(0, 0, 0, g.height);
+    sky.addColorStop(0, backdrop.skyTop);
+    sky.addColorStop(1, backdrop.skyBottom);
+    target.fillStyle = sky;
+    target.fillRect(0, 0, g.width, g.height);
+
+    const glow = target.createRadialGradient(
+      g.width / 2,
+      0,
+      0,
+      g.width / 2,
+      0,
+      g.height * 0.9,
+    );
+    glow.addColorStop(0, backdrop.glow);
+    glow.addColorStop(1, 'transparent');
+    target.globalAlpha = 0.35;
+    target.fillStyle = glow;
+    target.fillRect(0, 0, g.width, g.height);
+    target.globalAlpha = 1;
+
+    const cols = Math.max(...current.text.map((line) => line.length), 1);
+    const padX = PANEL_PADDING.cols * g.cell.width;
+    const padY = PANEL_PADDING.rows * g.cell.height;
+    target.fillStyle = palette.surface;
+    target.fillRect(
+      g.originX - padX,
+      g.originY - padY,
+      cols * g.cell.width + 2 * padX,
+      current.text.length * g.cell.height + 2 * padY,
+    );
+
+    current.text.forEach((line, row) => {
+      [...line].forEach((char, col) => {
+        if (char === ' ') return;
+        glyph(
+          target,
+          g,
+          'text',
+          char,
+          g.originX + col * g.cell.width,
+          g.originY + row * g.cell.height,
+        );
+      });
+    });
+    for (const wall of current.layout.walls) {
+      glyph(
+        target,
+        g,
+        'wall',
+        '#',
+        g.originX + wall.col * g.cell.width,
+        g.originY + wall.row * g.cell.height,
+      );
+    }
+  }
+
+  function draw(frame: SceneFrame): void {
+    if (!room || !geometry) return;
+    const g = geometry;
+    const { layout, text } = room;
+    ctx.drawImage(g.background, 0, 0);
+
+    const at = (col: number, row: number): [number, number] => [
+      g.originX + col * g.cell.width,
+      g.originY + row * g.cell.height,
+    ];
+
+    if (layout.goal) {
+      glyph(ctx, g, 'magic', '*', ...at(layout.goal.col, layout.goal.row));
+    }
+    for (const coin of layout.coins) {
+      if (frame.collected.has(cellKey(coin.row, coin.col))) continue;
+      glyph(ctx, g, 'treasure', 'o', ...at(coin.col, coin.row));
+    }
+    for (const [letter, npc] of layout.npcs) {
+      glyph(ctx, g, 'teal', letter, ...at(npc.col, npc.row));
+    }
+
+    drawPops(frame.pops, g);
+    drawCursor(frame, g, text);
+    drawEmbers(frame.embers, g);
+  }
+
+  function drawPops(pops: readonly Pop[], g: Geometry): void {
+    ctx.strokeStyle = palette.treasure;
+    ctx.lineWidth = Math.max(g.cell.width / 10, 1);
+    for (const pop of pops) {
+      const [x, y] = [
+        g.originX + (pop.col + 0.5) * g.cell.width,
+        g.originY + (pop.row + 0.5) * g.cell.height,
+      ];
+      ctx.globalAlpha = 1 - pop.progress;
+      ctx.beginPath();
+      ctx.arc(x, y, g.cell.width * (0.3 + 0.6 * pop.progress), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawCursor(
+    frame: SceneFrame,
+    g: Geometry,
+    text: readonly string[],
+  ): void {
+    const col = frame.cursor.x + frame.bumpOffset.x;
+    const row = frame.cursor.y + frame.bumpOffset.y;
+    const x = g.originX + col * g.cell.width;
+    const y = g.originY + row * g.cell.height;
+    const under =
+      text[Math.round(frame.cursor.y)]?.[Math.round(frame.cursor.x)];
+    const hasGlyph = under !== undefined && under !== ' ';
+
+    if (!frame.cursorVisible) {
+      if (hasGlyph) glyph(ctx, g, 'text', under, x, y);
+      return;
+    }
+    ctx.fillStyle = palette.cursor;
+    ctx.fillRect(Math.round(x), Math.round(y), g.cell.width, g.cell.height);
+    if (hasGlyph) glyph(ctx, g, 'surface', under, x, y);
+  }
+
+  function drawEmbers(embers: readonly Particle[], g: Geometry): void {
+    ctx.fillStyle = backdrop.embers;
+    const unit = stage?.ratio ?? 1;
+    for (const ember of embers) {
+      if (!ember.active) continue;
+      ctx.globalAlpha = Math.min(ember.life / 1500, 1) * 0.8;
+      ctx.fillRect(
+        ember.x * g.width,
+        ember.y * g.height,
+        ember.size * unit,
+        ember.size * unit,
+      );
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  return {
+    setLevel(level, layout) {
+      room = { text: level.text, layout };
+      prepare();
+    },
+    resize(width, height, devicePixelRatio) {
+      stage = { width, height, ratio: devicePixelRatio };
+      prepare();
+    },
+    draw,
+  };
+}
+
+function context(target: HTMLCanvasElement): CanvasRenderingContext2D {
+  const ctx = target.getContext('2d');
+  if (!ctx) throw new Error('2D canvas is not available');
+  return ctx;
+}

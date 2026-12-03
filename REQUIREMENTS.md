@@ -394,6 +394,43 @@ interface GoalRule {
 - Worlds table: all of World 1 (levels 1.1 to 1.7). Authored: 1.1 to 1.4. Gauntlet and Boss levels need timers and hazards and come later.
 - Out of scope here: the other goal kinds, generated levels (Practice, Review, Gauntlet remixes), NPC interaction and hint UI, saving progress.
 
+### Renderer and game loop
+
+The first renderer piece makes levels playable in the browser: drawing, the loop, keyboard input and just enough wiring to play the authored levels. The HUD, the dialogue box, level select, saving, ads and the other eight backdrops are not part of it.
+
+#### Drawing
+
+- The glyph atlas is built once at startup from the system monospace stack (`ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace`), so nothing is downloaded. Cell size comes from measuring the font, and the font size is the largest integer that fits the room in the viewport, within a minimum and a maximum.
+- The atlas holds the 95 printable ASCII glyphs once per palette colour in one offscreen canvas. It is rebuilt only when the font size changes after a debounced resize.
+- The canvas is a stage that fills the available area up to 1280 by 720 CSS pixels, which also bounds canvas memory. The room is centred on a board panel with two columns and one row of padding, and the fit accounts for that padding. The world backdrop covers the whole stage, and the room is centred on a board panel (the Surface colour, or the world's override of it).
+- Static layer: a cached canvas with the backdrop, the board panel, the buffer text and the walls. It is redrawn only on a new level or a resize.
+- Dynamic layer: drawn on top of the static layer in every active frame. It holds the cursor, coins, the goal, NPCs and ambient embers. Coins live here because they disappear when collected, so the static layer never changes during a level.
+- The cursor is a drawn rectangle. The glyph under it is redrawn in the board colour so it reads as an inverse block. The cursor blinks from the time of the last input, and a key press always shows it.
+- The Sun backdrop is a warm gradient with a glow near the top and a few slowly drifting embers. Walls are drawn with a dim colour, an addition to the main palette that is only used for terrain, and the goal in the Magic colour. NPCs, coins and the cursor use their palette colours.
+- World 1 levels have a blank buffer (spaces), so the room reads as an empty buffer and the markers carry the content.
+
+#### Loop and animation
+
+- A key is applied to the engine immediately, so logic never waits on animation. The renderer interpolates towards the new state.
+- The fixed-timestep accumulator waits until something is time-driven (Chase hazards, Gauntlet timers). The first cut has none, so the loop only advances animations.
+- A glide takes a fixed 70 ms ease-out per move, whatever the distance. A new move retargets from the current interpolated position, so fast typing never queues up. Glides use `@tweenjs/tween.js`.
+- A `bumped` event nudges the cursor about 0.15 of a cell for 90 ms in the direction of the key. A `collected` event plays a short expanding ring on the coin. A `locked` key shows nothing until the HUD exists.
+- The loop is render-on-demand. A frame is requested only when input, a tween, ambient particles or a blink edge needs one. While tweens run it uses `requestAnimationFrame`. When only embers are moving it wakes at about 30 fps from a timer. When nothing moves it sleeps until the next blink edge, so an idle game stays near 0% CPU. It pauses on `visibilitychange`.
+- Adaptive quality averages recent frame times while tweens run. When the average stays over budget, embers are dropped first.
+- Reduced motion (`prefers-reduced-motion`) turns glides and bumps into instant changes, and switches embers and blinking off.
+- Level changes: on `completed` the game waits about 800 ms and moves to the next authored level, then loops back to the first one, until the level select exists.
+
+#### Input
+
+- `ui/input.ts` maps a `KeyboardEvent` to an engine `Key` (`Esc`, `Ctrl-d`, plain characters including a space). It ignores bare modifiers, composition, and combinations that use Alt or Meta, so browser shortcuts keep working.
+- `preventDefault` is called only for keys the game handles: plain characters and `Esc`, and `Ctrl` combinations only when the level allows them. Key repeat is allowed, as in Vim.
+- Touch devices keep the existing keyboard-required screen.
+
+#### Testing
+
+- Everything that does not touch a canvas is unit-tested in Node with injected time and schedulers: atlas rectangle math, font fitting, palette reading, glide retargeting, blink timing, the loop's dirty and sleep decisions, the quality controller, the particle pool, key mapping and the event-to-animation wiring in the game module.
+- Canvas drawing is checked by running the dev server in a real browser, looking at the result and checking frame times against the 60 fps goal.
+
 ## Rendering, Animation & Performance
 
 ### Platform
