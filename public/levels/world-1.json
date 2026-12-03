@@ -1,0 +1,63 @@
+{
+  "world": 1,
+  "levels": [
+    {
+      "id": "1.1",
+      "introduces": ["l"],
+      "text": [".........", "........."],
+      "markers": ["S        ", "@       *"],
+      "legend": {
+        "S": {
+          "name": "Lost Scribe",
+          "lines": [
+            "Oh! A cursor! I lost my lantern somewhere to the right.",
+            "Press l to move right. Would you fetch it?"
+          ]
+        }
+      },
+      "goal": {
+        "kind": "reach"
+      },
+      "par": "llllllll"
+    },
+    {
+      "id": "1.2",
+      "introduces": ["h", "j", "k"],
+      "text": [".......", ".......", ".......", ".......", "......."],
+      "markers": ["@S     ", "###### ", "       ", " ######", "      *"],
+      "legend": {
+        "S": {
+          "name": "Lantern Keeper",
+          "lines": [
+            "Walls ahead. Use h to go back and j and k to go down and up.",
+            "The corridor snakes, but it does end."
+          ]
+        }
+      },
+      "goal": {
+        "kind": "reach"
+      },
+      "par": "lllllljjhhhhhhjjllllll"
+    },
+    {
+      "id": "1.3",
+      "introduces": [],
+      "text": ["........", "........", "........", "........", "........"],
+      "markers": ["@ o  o o", "       o", " o o o o", " o      ", " o  o  o"],
+      "goal": {
+        "kind": "collect"
+      },
+      "par": "llllllljjhhhhhhjjllllll"
+    },
+    {
+      "id": "1.4",
+      "introduces": [],
+      "text": [".......", ".......", ".......", ".......", "......."],
+      "markers": ["@ #    ", "  # ## ", "    #  ", "### # #", "     * "],
+      "goal": {
+        "kind": "reach"
+      },
+      "par": "jjllljjll"
+    }
+  ]
+}

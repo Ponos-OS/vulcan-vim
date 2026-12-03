@@ -1,0 +1,47 @@
+import { readFileSync } from 'node:fs';
+
+import { describe, expect, it } from 'vitest';
+
+import { parseKeys } from '../src/core/level/keys.ts';
+import { play, startLevel } from '../src/core/level/play.ts';
+import type { WorldFile } from '../src/core/level/types.ts';
+import { allowedKeys } from '../src/core/level/unlocks.ts';
+import { validateLevel } from '../src/core/level/validate.ts';
+import { WORLDS } from '../src/levels/worlds.ts';
+
+function readWorld(number: number): WorldFile {
+  const url = new URL(`../public/levels/world-${number}.json`, import.meta.url);
+  return JSON.parse(readFileSync(url, 'utf8'));
+}
+
+describe.each(WORLDS)('world $number ($name)', (world) => {
+  const file = readWorld(world.number);
+  const levels = file.levels;
+
+  it('is made of the first levels of the world table, in order', () => {
+    expect(levels.map((level) => level.id)).toEqual(
+      world.levels.slice(0, levels.length).map((entry) => entry.id),
+    );
+    expect(file.world).toBe(world.number);
+  });
+
+  it.each(levels.map((level, index) => [level.id, level, index] as const))(
+    'level %s is valid and its par solution completes it in exactly par keystrokes',
+    (_id, level, index) => {
+      expect(validateLevel(level)).toEqual([]);
+
+      const keys = parseKeys(level.par);
+      const allowed = allowedKeys(levels, index);
+      expect(keys.filter((key) => !allowed.has(key))).toEqual([]);
+
+      let session = startLevel(level, allowed);
+      keys.forEach((key, position) => {
+        expect(session.status, `finished early at key ${position}`).toBe('playing');
+        session = play(session, key).session;
+      });
+
+      expect(session.status).toBe('complete');
+      expect(session.keystrokes).toBe(keys.length);
+    },
+  );
+});

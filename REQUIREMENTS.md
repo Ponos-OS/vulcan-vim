@@ -329,6 +329,71 @@ The engine is the pure TypeScript heart of the game, in `src/core/`. It knows no
 - A dev-only script (`pnpm fixtures`) runs real Neovim headless over a list of cases (buffer, keys, expected cursor and text) and writes JSON fixtures that are committed. vitest reads only the fixtures, so CI needs no Neovim. The script is re-run whenever a motion is added.
 - Every motion gets fixtures plus hand-written edge cases: empty lines, start and end of the buffer, counts larger than the buffer, and blocked cells.
 
+### Level system
+
+Levels are data plus small pluggable rules. Editing one level never means editing another. Only a change to something shared (an engine motion, a goal rule) reaches every level that uses it, and the par replay tests catch that.
+
+#### Delivery
+
+- Each world is one static file, `public/levels/world-N.json`, fetched when the player enters that world. The main bundle holds no level data, so the JS budget is untouched.
+- The bundle holds a small world table (`src/levels/worlds.ts`): the ordered level ids of each world with their type and name, for the map screen. Levels listed there but not yet authored have no entry in the world file.
+
+#### Level format
+
+A level is self-contained:
+
+| Field        | Meaning                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------- |
+| `id`         | `world.level`, for example `"1.3"`. Must match the world table.                               |
+| `introduces` | Keys handed over in this level.                                                               |
+| `lock`       | Optional keys switched off in this level (constraint rooms).                                  |
+| `text`       | The buffer lines, exactly what the engine sees.                                               |
+| `markers`    | A second grid with the same shape as `text`.                                                  |
+| `legend`     | NPCs by letter: `{ name, lines }`, with the two or three lines of hint text.                  |
+| `goal`       | `{ "kind": "reach" }` or `{ "kind": "collect" }`; more kinds arrive with their worlds.        |
+| `par`        | The par solution in Vim notation (`"3l<C-d>"`). Its parsed length is the par keystroke count. |
+
+Marker characters: a space is nothing, `#` a blocked cell, `@` the start, `*` the goal cell, `o` a coin, an uppercase letter an NPC defined in `legend`.
+
+#### Allowed keys
+
+- A level does not store its allowed keys. They are everything introduced by the levels before it and by itself, minus its own `lock`.
+- A world file therefore never needs the world table to know what is unlocked, and moving a key between levels is a one-file edit.
+
+#### Goal rules
+
+Goal logic is an interface, and each kind of puzzle is one small file implementing it:
+
+```ts
+interface GoalRule {
+  validate(layout): string[];
+  start(layout): GoalState;
+  update(goal, context): { goal; events };
+  isComplete(goal, layout): boolean;
+}
+```
+
+- `reach` (stand on `*`) and `collect` (every coin, then `*` if there is one) are the first two rules, registered by name.
+- A new kind of puzzle (Repair, Chase, a Boss) is a new file implementing `GoalRule` and registered under a name. It needs no change to the runtime or to other levels.
+
+#### Runtime
+
+- `src/core/level/` is pure and wraps the engine's `step`. `startLevel(level, allowedKeys)` builds the engine state from `text` and the walls, and `play(session, key)` returns the new session and events.
+- Every key press counts as a keystroke, locked and invalid ones included. A coin is collected when the cursor lands on it, not when a motion passes over it. After completion further keys are ignored.
+- New events are `collected` and `completed`.
+- Stars come from a pure function: 1 for completing, 2 for at most 1.5 times par, 3 for at most par.
+
+#### Validation and tests
+
+- `validateLevel` checks that `text` and `markers` have the same shape, there is exactly one `@`, only known marker characters are used, every NPC letter has a legend entry and every legend entry is used, the goal kind exists and its own `validate` passes, and `par` parses.
+- Every authored level has an integration test that parses `par`, checks each key is in the level's allowed set, replays the keys through `play`, and asserts the level completes in exactly the par count.
+- A test checks that a world file's levels are the first levels of that world's table, in order.
+
+#### Scope
+
+- Worlds table: all of World 1 (levels 1.1 to 1.7). Authored: 1.1 to 1.4. Gauntlet and Boss levels need timers and hazards and come later.
+- Out of scope here: the other goal kinds, generated levels (Practice, Review, Gauntlet remixes), NPC interaction and hint UI, saving progress.
+
 ## Rendering, Animation & Performance
 
 ### Platform
