@@ -1,0 +1,56 @@
+{
+  "name": "vulcan-vim",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A browser puzzle game that teaches Vim, played as a blinking cursor across the solar system.",
+  "homepage": "https://github.com/kasir-barati/vulcan-vim",
+  "bugs": "https://github.com/kasir-barati/vulcan-vim/issues",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "author": {
+    "name": "Kasir Barati",
+    "email": "kasir.barati@gmail.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kasir-barati/vulcan-vim.git"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "typecheck": "tsc --noEmit",
+    "size": "size-limit"
+  },
+  "devDependencies": {
+    "@semantic-release/changelog": "^7.0.0",
+    "@semantic-release/exec": "^7.1.0",
+    "@semantic-release/git": "^11.0.1",
+    "@size-limit/file": "^14.3.0",
+    "@types/node": "^26.6.11",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "semantic-release": "^25.0.9",
+    "size-limit": "^14.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  },
+  "size-limit": [
+    {
+      "name": "game js",
+      "path": "dist/assets/*.js",
+      "limit": "60 kB",
+      "gzip": true
+    }
+  ],
+  "engines": {
+    "node": ">=24.13"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

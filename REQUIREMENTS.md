@@ -248,7 +248,7 @@ The goal is that Vim becomes second nature. Learning a command once is not enoug
 - Focus on protecting my code while letting me to opensource it and yet I should be able to make money through google ads. But others must not be allowed to sell it as it is.
 - I guess I would need to use "fair code" license.
 
-Decision: PolyForm Noncompete 1.0.0. Others may read, modify and use the code for noncommercial purposes only, so nobody can resell it or run their own ad-funded copy. It is not OSI open source. `LICENSE` holds the text and `package.json` sets `license` to `PolyForm-Noncompete-1.0.0`.
+Decision: PolyForm Noncommercial 1.0.0. Others may read, modify and use the code for noncommercial purposes only, so nobody can resell it or run their own ad-funded copy. It is not OSI open source. `LICENSE` holds the text and `package.json` sets `license` to `PolyForm-Noncommercial-1.0.0`.
 
 ## Technical Details
 
