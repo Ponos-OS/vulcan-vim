@@ -3,56 +3,57 @@
   "levels": [
     {
       "id": "1.1",
-      "introduces": ["l"],
-      "text": ["         ", "         "],
-      "markers": ["S        ", "@       *"],
-      "legend": {
-        "S": {
-          "name": "Lost Scribe",
-          "lines": [
-            "Oh! A cursor! I lost my lantern somewhere to the right.",
-            "Press l to move right. Would you fetch it?"
-          ]
-        }
-      },
-      "goal": { "kind": "reach" },
-      "par": "llllllll"
-    },
-    {
-      "id": "1.2",
-      "introduces": ["h", "j", "k"],
-      "text": ["       ", "       ", "       ", "       ", "       "],
-      "markers": ["@S     ", "###### ", "       ", " ######", "      *"],
+      "introduces": ["h", "j", "k", "l"],
+      "text": ["         ", "         ", "         ", "         ", "         "],
+      "markers": [
+        "         ",
+        "         ",
+        "    @ S  ",
+        "         ",
+        "         "
+      ],
       "legend": {
         "S": {
           "name": "Lantern Keeper",
           "lines": [
-            "Walls ahead. Use h to go back and j and k to go down and up.",
-            "The corridor snakes, but it does end."
+            "Welcome, cursor. The four letters on the floor are your keys.",
+            "h goes left, j down, k up and l right. Follow the star."
           ]
         }
       },
-      "goal": { "kind": "reach" },
-      "par": "lllllljjhhhhhhjjllllll"
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [2, 7],
+          [4, 7],
+          [4, 1],
+          [0, 1]
+        ]
+      },
+      "par": "llljjhhhhhhkkkk"
+    },
+    {
+      "id": "1.2",
+      "introduces": [],
+      "text": ["        ", "        ", "        ", "        ", "        "],
+      "markers": ["@ o  o o", "       o", " o o o o", " o      ", " o  o  o"],
+      "goal": {
+        "kind": "collect"
+      },
+      "par": "llllllljjhhhhhhjjllllll"
     },
     {
       "id": "1.3",
       "introduces": [],
-      "text": ["        ", "        ", "        ", "        ", "        "],
-      "markers": ["@ o  o o", "       o", " o o o o", " o      ", " o  o  o"],
-      "goal": { "kind": "collect" },
-      "par": "llllllljjhhhhhhjjllllll"
-    },
-    {
-      "id": "1.4",
-      "introduces": [],
       "text": ["       ", "       ", "       ", "       ", "       "],
       "markers": ["@ #    ", "  # ## ", "    #  ", "### # #", "     * "],
-      "goal": { "kind": "reach" },
+      "goal": {
+        "kind": "reach"
+      },
       "par": "jjllljjll"
     },
     {
-      "id": "1.5",
+      "id": "1.4",
       "introduces": [],
       "text": [
         "            ",
@@ -81,11 +82,13 @@
           ]
         }
       },
-      "goal": { "kind": "reach" },
+      "goal": {
+        "kind": "reach"
+      },
       "par": "llllllllllljjhhhhhhhhhhhjjllllllllllljj"
     },
     {
-      "id": "1.6",
+      "id": "1.5",
       "introduces": [],
       "timed": true,
       "text": ["      ", "      ", "      "],
@@ -100,11 +103,13 @@
           "markers": ["@    ", " o   ", "  o  ", "   o ", "    *"]
         }
       ],
-      "goal": { "kind": "collect" },
+      "goal": {
+        "kind": "collect"
+      },
       "par": "llljjhllllllllljjhhhhhhjljljljl"
     },
     {
-      "id": "1.7",
+      "id": "1.6",
       "introduces": [],
       "text": [
         "            ",
@@ -135,7 +140,9 @@
           ]
         }
       },
-      "goal": { "kind": "chase" },
+      "goal": {
+        "kind": "chase"
+      },
       "par": "jjjjjjjllljlhhkkkllllll"
     }
   ]

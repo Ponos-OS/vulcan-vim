@@ -81,15 +81,14 @@ Indicative content, to be refined while authoring. Type is I (Intro), P (Practic
 
 **World 1, Sun**
 
-| Level | Type | Name             | What the player does                                                  |
-| ----- | ---- | ---------------- | --------------------------------------------------------------------- |
-| 1.1   | I    | First Blink      | Move right with `l` to reach the lantern. `h` is handed over next.    |
-| 1.2   | I    | Down the Page    | Gain `j` and `k`. Walk a short corridor with turns.                   |
-| 1.3   | P    | Stepping Stones  | Collect 12 coins scattered in a small room using `hjkl`.              |
-| 1.4   | Z    | The Lantern Maze | A simple maze with dead ends.                                         |
-| 1.5   | Z    | Narrow Paths     | Mazes that need counted moves, which seeds the idea of counts (`5l`). |
-| 1.6   | G    | Blink Run        | Timed coin run, three short rooms.                                    |
-| 1.7   | B    | The First Glitch | Dodge a slow Glitch cell while reaching the exit.                     |
+| Level | Type | Name             | What the player does                                                                                       |
+| ----- | ---- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1.1   | I    | First Steps      | Gain `h` `j` `k` `l` at once, shown as keycaps on the floor around the cursor. Follow four stars in order. |
+| 1.2   | P    | Stepping Stones  | Collect 12 coins scattered in a small room using `hjkl`.                                                   |
+| 1.3   | Z    | The Lantern Maze | A simple maze with dead ends.                                                                              |
+| 1.4   | Z    | Narrow Paths     | Mazes that need counted moves, which seeds the idea of counts (`5l`).                                      |
+| 1.5   | G    | Blink Run        | Timed coin run, three short rooms.                                                                         |
+| 1.6   | B    | The First Glitch | Dodge a slow Glitch cell while reaching the exit.                                                          |
 
 **World 2, Mercury**
 
@@ -391,7 +390,7 @@ interface GoalRule {
 
 #### Scope
 
-- Worlds table: all of World 1 (levels 1.1 to 1.7). Authored: 1.1 to 1.4. Gauntlet and Boss levels need timers and hazards and come later.
+- Worlds table: all of World 1 (levels 1.1 to 1.6). Authored: 1.1 to 1.3. Gauntlet and Boss levels need timers and hazards and come later.
 - Out of scope here: the other goal kinds, generated levels (Practice, Review, Gauntlet remixes), NPC interaction and hint UI, saving progress.
 
 ### Renderer and game loop
@@ -480,14 +479,14 @@ The HUD, the NPC dialogue box, the level select menu, the player name and saving
 
 ### World 1 content
 
-Levels 1.5 to 1.7 finish World 1. Counts, real-time hazards, a post-level par display, generated Gauntlet remixes and unlocking a next world are not part of it.
+Levels 1.4 to 1.6 finish World 1. Counts, real-time hazards, a post-level par display, generated Gauntlet remixes and unlocking a next world are not part of it.
 
-#### 1.5 Narrow Paths
+#### 1.4 Narrow Paths
 
 - A long serpentine maze authored as data. Its key set is still `hjkl`, because counts belong to World 6 and a world never needs a later world's command.
 - An NPC says that repeating a key gets tedious and that Vim has a shortcut for it, to be found later.
 
-#### Rooms and the stopwatch (1.6 Blink Run)
+#### Rooms and the stopwatch (1.5 Blink Run)
 
 - A level can have an optional `rooms` list of extra `{ text, markers }` rooms that follow the level's own `text` and `markers`. Every room is played with the level's goal kind, so `reach` and `collect` need no change.
 - Finishing a room starts the next one and emits `roomChanged`. The keystroke count carries over, so the par string simply runs through all rooms in order. The level completes with the last room.
@@ -495,7 +494,7 @@ Levels 1.5 to 1.7 finish World 1. Counts, real-time hazards, a post-level par di
 - A `timed` flag on a level starts a stopwatch at the first key and stops it when the level completes. It only reads the clock, so it needs no fixed-timestep loop and has no fail state. Stars still depend on keystrokes alone.
 - The HUD shows the elapsed time while a timed level runs, refreshed by a DOM interval that exists only while the stopwatch runs. The best time is an optional field on the level's save record (the save version stays the same), and the menu shows it next to the stars.
 
-#### Chase goal (1.7 The First Glitch)
+#### Chase goal (1.6 The First Glitch)
 
 - A new `chase` goal kind registered like the others. The `!` marker is where the Glitch starts, and the level needs a `*` exit.
 - After every second key press the Glitch steps one cell towards the cursor: along the longer axis first, then the other if that is blocked, and it stays put if both are blocked. Walls block it. Nothing depends on real time, so a par string replays exactly.
@@ -507,7 +506,7 @@ Levels 1.5 to 1.7 finish World 1. Counts, real-time hazards, a post-level par di
 #### Testing
 
 - Unit tests for multi-room play and room changes, the stopwatch, the chase rule (movement, walls, catch and restart), the save and layout validation of the new fields, and the extended par replay for every authored level.
-- A real-browser run of 1.5 to 1.7.
+- A real-browser run of 1.4 to 1.6.
 
 ### Worlds 2 and 3 content
 
@@ -517,7 +516,7 @@ Mercury and Venus: every level of the two tables except the Bosses (2.8 The Spli
 
 - The world table lists Mercury and Venus with all their levels, the unauthored Bosses included. The app loads every world in the table in parallel and joins their authored levels into one ordered list.
 - Allowed keys are computed over that joined list, so World 2 starts with `hjkl` and World 3 also has the World 2 keys. The `lock` rule is unchanged.
-- A level is unlocked when the previous authored level in the joined order is cleared, so 2.1 opens after 1.7 and 3.1 opens after 2.7 until 2.8 is authored. Adding a Boss later changes nothing.
+- A level is unlocked when the previous authored level in the joined order is cleared, so 2.1 opens after 1.6 and 3.1 opens after 2.7 until 2.8 is authored. Adding a Boss later changes nothing.
 - The menu is one list with a heading per world. Arrow keys move through it without caring about the headings. The saved `current` level already works across worlds.
 - Each world has a backdrop: Mercury is a scorched grey-brown and Venus a yellow haze. The renderer picks the backdrop from the level's world, and the board colour and the glyph atlas follow it, so the cursor and the gameplay colours stay the same everywhere.
 
@@ -550,7 +549,7 @@ Rooms replace the whole board, which is the wrong shape for practice: the cursor
 - Text lines keep their real length (no trailing padding), because `$` goes to the end of the line.
 - The current target is drawn like the exit, and where it sits on a letter the letter is tinted. The HUD shows `done / total` next to the keystroke counter. A level with rooms shows `Room n / total` in the same place.
 - Par is the keystroke count of the whole run and the par replay test covers it. The par is found greedily, one target after another from the real engine state, and checked by replay.
-- Used by every level of Worlds 2 and 3 except the two coin-collecting Practice levels (2.3 and 3.4): the Intros, the Puzzles, the Reviews and the Gauntlets. Each is one text of four or five lines with 8 to 16 targets, and the Gauntlets are timed. 3.1 Edge to Edge alternates between `$`, `0` and `^` across indented lines. Maze Reviews (2.6, 3.7) keep their walls and put the targets along the path. Rooms are now only used by 1.6 Blink Run.
+- Used by every level of Worlds 2 and 3 except the two coin-collecting Practice levels (2.3 and 3.4): the Intros, the Puzzles, the Reviews and the Gauntlets. Each is one text of four or five lines with 8 to 16 targets, and the Gauntlets are timed. 3.1 Edge to Edge alternates between `$`, `0` and `^` across indented lines. Maze Reviews (2.6, 3.7) keep their walls and put the targets along the path. Rooms are now only used by 1.5 Blink Run.
 
 ## Rendering, Animation & Performance
 
@@ -659,3 +658,11 @@ levels/   JSON level data served as config
 | Rare abilities     | Magic        | `#C58AF9` |
 | Enemies / hazards  | Danger       | `#F07878` |
 | Main text          | Primary text | `#E8F0E8` |
+
+### First Steps and the key pad
+
+The first level used to hand over `l` alone, on a board where the NPC could not be reached, and the three other keys came in a second level. A newcomer saw a blinking cursor and nothing to press. The two levels are now one.
+
+- 1.1 First Steps hands over `h` `j` `k` `l` together. It is a sequence goal of four stars (right, down, left, up), so every key is needed. The NPC stands on the route to the first star, so the player meets it on the first move.
+- Key pad: on a level that introduces any of `h` `j` `k` `l`, the renderer draws each introduced key as a keycap on the floor next to the start cell (`k` above, `j` below, `h` left, `l` right), in the static layer. It is derived from `introduces`, so no extra level field. Cells outside the board are skipped.
+- Level ids of World 1 after the merge: Stepping Stones is 1.2, The Lantern Maze 1.3, Narrow Paths 1.4, Blink Run 1.5 and The First Glitch 1.6. Ids 1.2 to 1.6 now name different levels than before, and there is no save migration, so a save made earlier shows its stars on the wrong levels. Clearing the local save fixes it.

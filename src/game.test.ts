@@ -397,6 +397,22 @@ describe('backdrop world', () => {
 
     expect(worlds).toEqual([2]);
   });
+
+  it('tells the renderer which keys the level hands over', () => {
+    const introduced: (readonly string[])[] = [];
+    createGame({
+      levels: [level('1.1', ['@*']), level('1.2', ['@*'])],
+      animator: createAnimator({ reducedMotion: false }),
+      renderer: {
+        setLevel: (_room, _layout, _world, keys) => introduced.push(keys),
+      },
+      now: () => 0,
+      later: () => {},
+      wake: () => {},
+    });
+
+    expect(introduced).toEqual([['h', 'j', 'k', 'l']]);
+  });
 });
 
 describe('sequence in the game', () => {

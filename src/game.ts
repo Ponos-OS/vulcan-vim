@@ -84,7 +84,12 @@ export interface Game {
 export interface GameDeps {
   readonly levels: readonly LevelData[];
   readonly renderer: {
-    setLevel(room: Room, layout: LevelLayout, world: number): void;
+    setLevel(
+      room: Room,
+      layout: LevelLayout,
+      world: number,
+      introduced: readonly Key[],
+    ): void;
   };
   readonly animator: Animator;
   readonly startAt?: string;
@@ -128,7 +133,12 @@ export function createGame(deps: GameDeps): Game {
       x: session.layout.start.col,
       y: session.layout.start.row,
     });
-    renderer.setLevel(session.rooms[0] as Room, session.layout, worldOf(level));
+    renderer.setLevel(
+      session.rooms[0] as Room,
+      session.layout,
+      worldOf(level),
+      level.introduces,
+    );
     listener?.levelStarted(level);
     listener?.changed();
     deps.wake();
@@ -145,6 +155,7 @@ export function createGame(deps: GameDeps): Game {
       session.rooms[session.room] as Room,
       session.layout,
       worldOf(session.level),
+      session.level.introduces,
     );
   }
 

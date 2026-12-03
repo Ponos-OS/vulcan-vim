@@ -1,10 +1,12 @@
 import type { Particle } from '../anim/particles.ts';
 import type { Point, Pop } from '../anim/animator.ts';
 import { cellKey } from '../core/buffer.ts';
+import type { Key } from '../core/types.ts';
 import type { LevelData, LevelLayout } from '../core/level/types.ts';
 import { backingSize } from './backing-size.ts';
 import { buildAtlas, glyphRect } from './atlas.ts';
 import { backdropFor, type Backdrop } from './backdrop.ts';
+import { keypadCells } from './keypad.ts';
 import {
   cellSizeFor,
   fitFontPx,
@@ -47,6 +49,7 @@ export interface Renderer {
     level: Pick<LevelData, 'text'>,
     layout: LevelLayout,
     world: number,
+    introduced: readonly Key[],
   ): void;
   resize(width: number, height: number, devicePixelRatio: number): void;
   draw(frame: SceneFrame): void;
@@ -55,6 +58,7 @@ export interface Renderer {
 interface Room {
   readonly text: readonly string[];
   readonly layout: LevelLayout;
+  readonly introduced: readonly Key[];
 }
 
 interface Geometry {
@@ -216,6 +220,37 @@ export function createRenderer(options: {
         g.originY + wall.row * g.cell.height,
       );
     }
+    paintKeypad(target, current, g);
+  }
+
+  function paintKeypad(
+    target: CanvasRenderingContext2D,
+    current: Room,
+    g: Geometry,
+  ): void {
+    const size = {
+      rows: current.text.length,
+      cols: Math.max(...current.text.map((line) => line.length), 1),
+    };
+    const inset = Math.max(Math.round(g.cell.width / 8), 1);
+    for (const cell of keypadCells(
+      current.layout.start,
+      current.introduced,
+      size,
+    )) {
+      const x = g.originX + cell.col * g.cell.width;
+      const y = g.originY + cell.row * g.cell.height;
+      target.globalAlpha = 0.35;
+      target.fillStyle = palette.wall;
+      target.fillRect(
+        Math.round(x) + inset,
+        Math.round(y) + inset,
+        g.cell.width - 2 * inset,
+        g.cell.height - 2 * inset,
+      );
+      target.globalAlpha = 1;
+      glyph(target, g, 'treasure', cell.key, x, y);
+    }
   }
 
   function draw(frame: SceneFrame): void {
@@ -326,11 +361,11 @@ export function createRenderer(options: {
   }
 
   return {
-    setLevel(level, layout, world) {
+    setLevel(level, layout, world, introduced) {
       backdrop = backdropFor(world);
       palette = { ...options.palette, surface: backdrop.surface };
       colours = COLOURS.map((name) => palette[name]);
-      room = { text: level.text, layout };
+      room = { text: level.text, layout, introduced };
       prepare();
     },
     resize(width, height, devicePixelRatio) {
