@@ -295,6 +295,40 @@ Modelled on the `smart-novel` and `pdf-to-text` workflows, with deploys happenin
 - Release rules: `feat` is a minor release, `fix` a patch, breaking changes a major. `chore`, `docs`, `style`, `refactor`, `test`, `build` and `ci` do not release, so they do not deploy. The first `feat` or `fix` publishes the site.
 - Out of scope for the foundation: the game itself, ads and the consent banner, the sprite atlas build step.
 
+### Vim engine
+
+The engine is the pure TypeScript heart of the game, in `src/core/`. It knows nothing about rendering, animation, the DOM or timers, so everything about it is tested in Node.
+
+#### Model
+
+- The world is a real text buffer (an array of lines) with true Vim semantics for words, columns and counts.
+- Walls and gaps live in a separate per-cell mask, not in the text. A motion computes its target the way Vim would, then stops at the last free cell before a blocked one: `l` bumps a wall and `w` cannot jump over a gap. A command that would change a blocked cell is refused.
+- State is immutable. `EngineState` holds the buffer, the cursor `{row, col}`, the remembered column for `j` and `k`, the mode, the pending input (count, operator, or a target still awaited by `f` or `t`), the registers, the last `f`/`t` search for `;` and `,`, and the undo stack.
+
+#### API
+
+- `step(state, key, rules) -> { state, events }` is the single entry point.
+- A `Key` is one string per press (`h`, `Ctrl-d`, `Esc`), so par solutions are plain key strings that tests replay. Every press counts towards par, including count digits and `Esc`.
+- `rules` carries the keys allowed in the current level. A key outside the set changes nothing and emits `locked`.
+- Events are `moved`, `bumped`, `changed`, `locked` and `invalid`. The renderer, HUD and Scribes react to events, and the engine never calls them.
+- A motion is one function `(buffer, cursor, count, arg?) -> target`. Operators (`d`, `c`, `y`) consume the range of a motion, so `dw`, `d$` and `dt,` need no code per motion.
+
+#### Layout
+
+`src/core/` is split into `buffer`, `motions/`, `operators/`, `input` (key and count parsing) and `engine` (`step`). It keeps to the existing rule that `core/` imports nothing from `render/`, `anim/` or `ui/`.
+
+#### Scope and staging
+
+- The API covers all nine worlds, but motions are implemented in world order, each with its world.
+- The first cut is worlds 1 to 3: `h` `j` `k` `l`, `w` `b` `e` `ge`, `W` `B` `E`, `0` `^` `$`, `f` `F` `t` `T` `;` `,`, and counts.
+- Editing, search, text objects, registers, macros and ex commands arrive with their worlds.
+- Wherever the game deliberately differs from real Vim, the difference is listed next to the motion, and its fixtures are marked as game-specific so they never claim fidelity.
+
+#### Testing
+
+- A dev-only script (`pnpm fixtures`) runs real Neovim headless over a list of cases (buffer, keys, expected cursor and text) and writes JSON fixtures that are committed. vitest reads only the fixtures, so CI needs no Neovim. The script is re-run whenever a motion is added.
+- Every motion gets fixtures plus hand-written edge cases: empty lines, start and end of the buffer, counts larger than the buffer, and blocked cells.
+
 ## Rendering, Animation & Performance
 
 ### Platform
