@@ -1,6 +1,12 @@
 import type { Animator, Point } from './anim/animator.ts';
 import { cellKey } from './core/buffer.ts';
-import { hazardsOf, play, startLevel } from './core/level/play.ts';
+import {
+  hazardsOf,
+  play,
+  progressOf,
+  startLevel,
+  targetsOf,
+} from './core/level/play.ts';
 import { parseKeys } from './core/level/keys.ts';
 import { parseLevelId } from './core/level/level-id.ts';
 import type {
@@ -42,6 +48,12 @@ export interface GameView {
   readonly lastKeyLocked: boolean;
   readonly dialogue: Npc | undefined;
   readonly caught: boolean;
+  readonly progress:
+    | { readonly done: number; readonly total: number }
+    | undefined;
+  readonly room:
+    | { readonly number: number; readonly total: number }
+    | undefined;
   readonly elapsedMs: number | undefined;
   readonly status: 'playing' | 'complete' | 'finished';
 }
@@ -61,6 +73,7 @@ export interface Game {
   readonly layout: LevelLayout;
   readonly collected: ReadonlySet<string>;
   readonly hazards: readonly Position[];
+  readonly targets: readonly Position[];
   readonly lastInputAt: number;
   readonly view: GameView;
   allows(key: Key): boolean;
@@ -176,6 +189,9 @@ export function createGame(deps: GameDeps): Game {
     get hazards() {
       return hazardsOf(session);
     },
+    get targets() {
+      return targetsOf(session);
+    },
     get lastInputAt() {
       return lastInputAt;
     },
@@ -188,6 +204,11 @@ export function createGame(deps: GameDeps): Game {
         lastKeyLocked,
         dialogue,
         caught,
+        progress: progressOf(session),
+        room:
+          session.rooms.length > 1
+            ? { number: session.room + 1, total: session.rooms.length }
+            : undefined,
         elapsedMs: elapsed(),
         status: finished ? 'finished' : session.status,
       };
@@ -219,6 +240,8 @@ export function createGame(deps: GameDeps): Game {
           animator.bump(bumpDirection(key), now);
         } else if (event.type === 'collected') {
           collected.add(cellKey(event.at.row, event.at.col));
+          animator.pop({ x: event.at.col, y: event.at.row }, now);
+        } else if (event.type === 'targetReached') {
           animator.pop({ x: event.at.col, y: event.at.row }, now);
         } else if (event.type === 'roomChanged') {
           startRoom();

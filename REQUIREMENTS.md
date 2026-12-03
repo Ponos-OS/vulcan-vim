@@ -539,6 +539,19 @@ Mercury and Venus: every level of the two tables except the Bosses (2.8 The Spli
 - Unit tests for allowed keys across worlds, the unlock chain, the menu headings and the backdrop choice per world.
 - A real-browser run through 2.1 and 3.1.
 
+### Sequence goal and practice runs
+
+Rooms replace the whole board, which is the wrong shape for practice: the cursor jumps to a new start and the level feels like a different one. A practice run is one long text with an ordered list of targets instead.
+
+- A new goal kind, `sequence`, with the targets in the goal data: `goal: { "kind": "sequence", "targets": [[row, col], ...] }`. The markers layer needs no new symbol. Goal rules now also receive the goal's own data, so `reach` and `collect` are unchanged.
+- Only the current target is live. Landing on it plays the pop ring, lights the next target and emits `targetReached`. Passing over a later target does nothing, so the order always holds. The level completes after the last target.
+- The cursor is never reset between targets. The player carries on from wherever the last one left them.
+- Validation: at least one target, every target is a valid cell that is not on a wall, the first is not the start, and no two consecutive targets are the same cell. `sequence` cannot be combined with `rooms`.
+- Text lines keep their real length (no trailing padding), because `$` goes to the end of the line.
+- The current target is drawn like the exit, and where it sits on a letter the letter is tinted. The HUD shows `done / total` next to the keystroke counter. A level with rooms shows `Room n / total` in the same place.
+- Par is the keystroke count of the whole run and the par replay test covers it. The par is found greedily, one target after another from the real engine state, and checked by replay.
+- Used by every level of Worlds 2 and 3 except the two coin-collecting Practice levels (2.3 and 3.4): the Intros, the Puzzles, the Reviews and the Gauntlets. Each is one text of four or five lines with 8 to 16 targets, and the Gauntlets are timed. 3.1 Edge to Edge alternates between `$`, `0` and `^` across indented lines. Maze Reviews (2.6, 3.7) keep their walls and put the targets along the path. Rooms are now only used by 1.6 Blink Run.
+
 ## Rendering, Animation & Performance
 
 ### Platform

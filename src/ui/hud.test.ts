@@ -10,6 +10,7 @@ const view: HudView = {
   par: 8,
   lastKey: 'j',
   lastKeyLocked: false,
+  progress: '',
   time: '',
   playerName: 'Ada',
   notice: '',
@@ -41,6 +42,18 @@ describe('hud', () => {
 
     hud.update(view);
     expect(keycap.classList.contains('locked')).toBe(false);
+  });
+
+  it('shows progress only when there is some', () => {
+    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const progress = hud.element.querySelector('.hud-progress') as HTMLElement;
+
+    hud.update(view);
+    expect(progress.hidden).toBe(true);
+
+    hud.update({ ...view, progress: '4 / 12' });
+    expect(progress.hidden).toBe(false);
+    expect(progress.textContent).toBe('4 / 12');
   });
 
   it('shows the time only when there is one', () => {

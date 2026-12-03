@@ -398,3 +398,57 @@ describe('backdrop world', () => {
     expect(worlds).toEqual([2]);
   });
 });
+
+describe('sequence in the game', () => {
+  const sequenceLevel = (): LevelData => ({
+    ...level('1.1', ['@    ', '     ']),
+    goal: {
+      kind: 'sequence',
+      targets: [
+        [0, 2],
+        [1, 2],
+      ],
+    },
+  });
+
+  function sequenceGame() {
+    const animator = createAnimator({ reducedMotion: false });
+    const game = createGame({
+      levels: [sequenceLevel()],
+      animator,
+      renderer: { setLevel: () => {} },
+      now: () => 0,
+      later: () => {},
+      wake: () => {},
+    });
+    return { game, animator };
+  }
+
+  it('exposes the current target and the progress', () => {
+    const { game } = sequenceGame();
+
+    expect(game.targets).toEqual([{ row: 0, col: 2 }]);
+    expect(game.view.progress).toEqual({ done: 0, total: 2 });
+    expect(game.view.room).toBeUndefined();
+  });
+
+  it('pops a reached target and moves on to the next one', () => {
+    const { game, animator } = sequenceGame();
+
+    game.handleKey('l', 0);
+    game.handleKey('l', 1);
+
+    expect(animator.pops).toHaveLength(1);
+    expect(game.targets).toEqual([{ row: 1, col: 2 }]);
+    expect(game.view.progress).toEqual({ done: 1, total: 2 });
+    expect(game.view.status).toBe('playing');
+  });
+
+  it('reports the room number on a level with rooms', () => {
+    const { game } = roomsGame();
+
+    expect(game.view.room).toEqual({ number: 1, total: 2 });
+    game.handleKey('l', 0);
+    expect(game.view.room).toEqual({ number: 2, total: 2 });
+  });
+});

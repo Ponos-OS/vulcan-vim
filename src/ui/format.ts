@@ -24,3 +24,12 @@ export function formatTime(ms: number): string {
   const seconds = Math.floor((tenths % 600) / 10);
   return `${minutes}:${String(seconds).padStart(2, '0')}.${tenths % 10}`;
 }
+
+export function progressText(
+  progress: { done: number; total: number } | undefined,
+  room: { number: number; total: number } | undefined,
+): string {
+  if (progress) return `${progress.done} / ${progress.total} targets`;
+  if (room) return `Room ${room.number} / ${room.total}`;
+  return '';
+}

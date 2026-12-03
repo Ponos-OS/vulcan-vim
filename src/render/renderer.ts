@@ -37,6 +37,7 @@ export interface SceneFrame {
   readonly pops: readonly Pop[];
   readonly collected: ReadonlySet<string>;
   readonly hazards: readonly Point[];
+  readonly targets: readonly Point[];
   readonly cursorVisible: boolean;
   readonly embers: readonly Particle[];
 }
@@ -229,6 +230,9 @@ export function createRenderer(options: {
     ];
 
     if (layout.goal) mark(g, 'magic', '*', layout.goal, text);
+    for (const target of frame.targets) {
+      mark(g, 'magic', '*', { row: target.y, col: target.x }, text);
+    }
     for (const coin of layout.coins) {
       if (frame.collected.has(cellKey(coin.row, coin.col))) continue;
       mark(g, 'treasure', 'o', coin, text);

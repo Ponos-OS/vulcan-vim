@@ -33,11 +33,11 @@ describe('chase validation', () => {
     const layout = (markers: string[]) =>
       startLevel(level(markers), keys).layout;
 
-    expect(chase.validate(layout(['@!*']))).toEqual([]);
-    expect(chase.validate(layout(['@ *']))).toEqual([
+    expect(chase.validate(layout(['@!*']), { kind: 'chase' })).toEqual([]);
+    expect(chase.validate(layout(['@ *']), { kind: 'chase' })).toEqual([
       'chase needs a "!" marker',
     ]);
-    expect(chase.validate(layout(['@! ']))).toEqual([
+    expect(chase.validate(layout(['@! ']), { kind: 'chase' })).toEqual([
       'chase needs a "*" marker',
     ]);
   });

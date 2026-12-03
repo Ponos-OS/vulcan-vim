@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { counterText, formatTime, keycapLabel, starsText } from './format.ts';
+import {
+  counterText,
+  formatTime,
+  keycapLabel,
+  progressText,
+  starsText,
+} from './format.ts';
 
 describe('keycapLabel', () => {
   it('names the keys that have no visible character', () => {
@@ -37,5 +43,21 @@ describe('formatTime', () => {
     expect(formatTime(24550)).toBe('0:24.5');
     expect(formatTime(61000)).toBe('1:01.0');
     expect(formatTime(600999)).toBe('10:00.9');
+  });
+});
+
+describe('progressText', () => {
+  it('shows target progress, or the room, or nothing', () => {
+    expect(progressText({ done: 4, total: 12 }, undefined)).toBe(
+      '4 / 12 targets',
+    );
+    expect(progressText(undefined, { number: 2, total: 3 })).toBe('Room 2 / 3');
+    expect(progressText(undefined, undefined)).toBe('');
+  });
+
+  it('prefers target progress', () => {
+    expect(progressText({ done: 1, total: 5 }, { number: 1, total: 2 })).toBe(
+      '1 / 5 targets',
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { createState, step } from '../engine.ts';
 import type { Key, Position } from '../types.ts';
 import { GOAL_RULES } from './goals/index.ts';
+import type { GoalProgress } from './goals/types.ts';
 import { parseLayout, roomsOf } from './layout.ts';
 import type {
   LevelData,
@@ -35,7 +36,7 @@ function enterRoom(
     room,
     layout,
     engine: createState(text, { cursor: layout.start, blocked: layout.walls }),
-    goal: goalRule(base.level).start(layout),
+    goal: goalRule(base.level).start(layout, base.level.goal),
     status: 'playing',
   };
 }
@@ -73,6 +74,14 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
     },
     events,
   };
+}
+
+export function targetsOf(session: LevelSession): readonly Position[] {
+  return goalRule(session.level).targets?.(session.goal) ?? [];
+}
+
+export function progressOf(session: LevelSession): GoalProgress | undefined {
+  return goalRule(session.level).progress?.(session.goal);
 }
 
 export function hazardsOf(session: LevelSession): readonly Position[] {

@@ -7,47 +7,91 @@
       "lock": ["l"],
       "text": [
         "                                          ",
-        "words are the stones of this broken bridge"
+        "words are the stones of this broken bridge",
+        "each jump lands on the start of a word",
+        "so hop from stone to stone to cross it",
+        "and never walk one letter at a time"
       ],
       "markers": [
         "S                                         ",
-        "@                                   *     "
+        "@                                         ",
+        "                                      ",
+        "                                      ",
+        "                                   "
       ],
       "legend": {
         "S": {
           "name": "Bridge Keeper",
           "lines": [
-            "This bridge is broken into words. Stepping one letter at a time takes forever.",
-            "Press w to jump to the start of the next word."
+            "This bridge is broken into words, and l is gone. Press w to jump to the start of the next word.",
+            "Follow the lit target. Skipping words takes more than one w."
           ]
         }
       },
-      "goal": { "kind": "reach" },
-      "par": "wwwwwww"
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [1, 14],
+          [1, 24],
+          [1, 36],
+          [2, 10],
+          [2, 19],
+          [2, 34],
+          [3, 3],
+          [3, 18],
+          [3, 30],
+          [4, 10],
+          [4, 26],
+          [4, 31]
+        ]
+      },
+      "par": "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"
     },
     {
       "id": "2.2",
       "introduces": ["b"],
       "lock": ["h"],
       "text": [
+        "                                                  ",
         "now walk back across the bridge one word at a time",
-        "                                                  "
+        "every jump goes to the start of the word before",
+        "so stand on the far side and hop back home",
+        "until you are standing where you began"
       ],
       "markers": [
-        "*                                             @   ",
-        "                                              S   "
+        "                                 S                ",
+        "                                                  ",
+        "                                               ",
+        "                                          ",
+        "                                 @    "
       ],
       "legend": {
         "S": {
           "name": "Bridge Keeper",
           "lines": [
             "Now the way back. h is gone, but b jumps to the start of the previous word.",
-            "Think of it as w in reverse."
+            "Think of it as w in reverse, and follow the lit target."
           ]
         }
       },
-      "goal": { "kind": "reach" },
-      "par": "bbbbbbbbbb"
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [4, 23],
+          [4, 6],
+          [3, 29],
+          [3, 16],
+          [3, 3],
+          [2, 32],
+          [2, 16],
+          [2, 0],
+          [1, 41],
+          [1, 25],
+          [1, 9],
+          [1, 0]
+        ]
+      },
+      "par": "bbbbbbbbbbbbbbbbbbbbbbbbbbjbkbbbbbbkw"
     },
     {
       "id": "2.3",
@@ -70,64 +114,92 @@
       "introduces": ["e", "ge"],
       "lock": ["l", "w"],
       "text": [
-        "                             ",
-        "ends of words are the targets"
+        "                                           ",
+        "ends of words are the targets here and now",
+        "land on the last letter of every word",
+        "then step back to the end of the one before",
+        "last letters make a fine row of stones"
       ],
       "markers": [
-        "S                            ",
-        "@                           *"
-      ],
-      "rooms": [
-        {
-          "text": ["go back one word end at a time"],
-          "markers": [" *                           @"]
-        }
+        "S                                          ",
+        "@                                         ",
+        "                                     ",
+        "                                           ",
+        "                                      "
       ],
       "legend": {
         "S": {
           "name": "Edge Walker",
           "lines": [
             "Sometimes you need the last letter of a word. Press e to jump to the end of the word.",
-            "ge goes back to the end of the previous word."
+            "ge goes back to the end of the previous word. Follow the lit target."
           ]
         }
       },
-      "goal": { "kind": "reach" },
-      "par": "eeeeeegebbbbbge"
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [1, 6],
+          [1, 20],
+          [1, 41],
+          [2, 10],
+          [2, 31],
+          [2, 15],
+          [3, 8],
+          [3, 24],
+          [3, 42],
+          [3, 27],
+          [4, 16],
+          [4, 30]
+        ]
+      },
+      "par": "eeeeeeeeeeeeeeeebbbgebbjeeeeeeeekbbjhbbjgeeeee"
     },
     {
       "id": "2.5",
       "introduces": ["W", "B", "E", "gE"],
       "lock": ["l", "h", "w", "b", "e", "ge"],
       "text": [
-        "                                ",
-        "let x = foo.bar(baz, qux).run();"
+        "                                     ",
+        "let x = foo.bar(baz, qux).run();",
+        "if (a.b && c.d) { return e.f(g, h); }",
+        "print(a.b, c.d); done",
+        "const url = \"http://x.y/z?q=1\"; end"
       ],
       "markers": [
-        "S                               ",
-        "@                    *          "
-      ],
-      "rooms": [
-        {
-          "text": ["let x = foo.bar(baz, qux).run();"],
-          "markers": ["    *                          @"]
-        },
-        {
-          "text": ["print(a.b, c.d); done"],
-          "markers": ["@                   *"]
-        }
+        "S                                    ",
+        "@                               ",
+        "                                     ",
+        "                     ",
+        "                                   "
       ],
       "legend": {
         "S": {
           "name": "Crater Mapper",
           "lines": [
             "Punctuation splits words into many small hops. Capital W, B and E treat anything between spaces as one word.",
-            "gE is the capital ge."
+            "gE is the capital ge. Follow the lit target."
           ]
         }
       },
-      "goal": { "kind": "reach" },
-      "par": "WWWWBBBBWWW"
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [1, 8],
+          [1, 31],
+          [1, 4],
+          [2, 18],
+          [2, 34],
+          [2, 8],
+          [3, 11],
+          [3, 20],
+          [3, 0],
+          [4, 12],
+          [4, 30],
+          [4, 10]
+        ]
+      },
+      "par": "jBBWEkWWWEjBWWEkWWWjWWEWkWjWEgE"
     },
     {
       "id": "2.6",
@@ -137,7 +209,7 @@
         "                                  ",
         "follow the words back to the light",
         "                                  ",
-        "and then turn around and go again ",
+        "and then turn around and go again",
         "                                  ",
         "until the last word lights the way"
       ],
@@ -145,58 +217,78 @@
         "S                                 ",
         "@                                 ",
         "############################# ####",
-        "                                  ",
+        "                                 ",
         " #################################",
-        "                               *  "
+        "                                  "
       ],
       "legend": {
         "S": {
           "name": "Light Seeker",
           "lines": [
             "The way back to the light winds around. Mix everything you know.",
-            "l is locked, so lean on w and b."
+            "l is locked, so lean on w and b. Follow the lit target."
           ]
         }
       },
-      "goal": { "kind": "reach" },
-      "par": "wwwwwwjjwjwwwwww"
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [1, 11],
+          [1, 29],
+          [3, 25],
+          [3, 9],
+          [3, 0],
+          [5, 6],
+          [5, 15],
+          [5, 31]
+        ]
+      },
+      "par": "wwwwwwjjhbbbbbbjjwwwwww"
     },
     {
       "id": "2.7",
       "introduces": [],
       "timed": true,
       "text": [
-        "one two three four five six seven",
-        "a b c d e f g h                  "
+        "                                            ",
+        "one two three four five six seven eight nine",
+        "crater edges are sharp and bright at noon",
+        "dash across them all before the sun sets",
+        "sprint to the finish line right now friend"
       ],
       "markers": [
-        "@       o          o        o    ",
-        "  o   o   o                      "
+        "S                                           ",
+        "@                                           ",
+        "                                         ",
+        "                                        ",
+        "                                          "
       ],
-      "rooms": [
-        {
-          "text": [
-            "crater edges are sharp and bright",
-            "dash across them all today       "
-          ],
-          "markers": [
-            "@            o         o         ",
-            "     o           o               "
-          ]
-        },
-        {
-          "text": [
-            "last run of the mercury day is here",
-            "sprint to the finish line now      "
-          ],
-          "markers": [
-            "@        o      o           o      ",
-            "       o      o           o        "
+      "legend": {
+        "S": {
+          "name": "Crater Runner",
+          "lines": [
+            "This is a timed dash. Follow the lit targets as fast as you can with as few keys as you can."
           ]
         }
-      ],
-      "goal": { "kind": "collect" },
-      "par": "jbwwwwwwkbwwjwwwkwbbjwwwwwkwbbbb"
+      },
+      "goal": {
+        "kind": "sequence",
+        "targets": [
+          [1, 14],
+          [1, 28],
+          [1, 43],
+          [2, 13],
+          [2, 27],
+          [2, 21],
+          [3, 5],
+          [3, 21],
+          [3, 39],
+          [4, 14],
+          [4, 32],
+          [4, 34]
+        ]
+      },
+      "par": "wwwwwwwwewwwwwwbgejbbbwwwwwwewwwwwwwe"
     }
   ]
 }

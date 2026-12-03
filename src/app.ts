@@ -18,7 +18,7 @@ import {
 } from './save/save.ts';
 import { createSaveStore, type StorageLike } from './save/store.ts';
 import { createDialogue } from './ui/dialogue.ts';
-import { formatTime } from './ui/format.ts';
+import { formatTime, progressText } from './ui/format.ts';
 import { createHud } from './ui/hud.ts';
 import { routeKey, shouldPreventDefault, toKey } from './ui/input.ts';
 import { detectInputCapabilities, needsKeyboard } from './ui/keyboard.ts';
@@ -153,6 +153,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       par: view.par,
       lastKey: view.lastKey,
       lastKeyLocked: view.lastKeyLocked,
+      progress: progressText(view.progress, view.room),
       time: view.elapsedMs === undefined ? '' : formatTime(view.elapsedMs),
       playerName: save.name,
       notice: notice(view),
@@ -213,6 +214,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       pops: animator.pops,
       collected: current.collected,
       hazards: current.hazards.map((cell) => ({ x: cell.col, y: cell.row })),
+      targets: current.targets.map((cell) => ({ x: cell.col, y: cell.row })),
       cursorVisible: reducedMotion || cursorVisible(now, current.lastInputAt),
       embers: embers.particles,
     });

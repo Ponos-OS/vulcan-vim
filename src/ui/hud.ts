@@ -7,6 +7,7 @@ export interface HudView {
   readonly par: number;
   readonly lastKey: string | undefined;
   readonly lastKeyLocked: boolean;
+  readonly progress: string;
   readonly time: string;
   readonly playerName: string;
   readonly notice: string;
@@ -45,6 +46,8 @@ export function createHud(handlers: HudHandlers): Hud {
 
   const level = span('hud-level');
   const counter = span('hud-counter');
+  const progress = span('hud-progress');
+  progress.title = 'Progress';
   const time = span('hud-time');
   const keycap = document.createElement('kbd');
   keycap.className = 'hud-key';
@@ -56,6 +59,7 @@ export function createHud(handlers: HudHandlers): Hud {
   element.append(
     level,
     counter,
+    progress,
     time,
     keycap,
     notice,
@@ -69,6 +73,8 @@ export function createHud(handlers: HudHandlers): Hud {
     update(view) {
       level.textContent = `${view.levelId} ${view.levelName}`;
       counter.textContent = counterText(view.keystrokes, view.par);
+      progress.textContent = view.progress;
+      progress.hidden = view.progress === '';
       time.textContent = view.time;
       time.hidden = view.time === '';
       keycap.textContent = keycapLabel(view.lastKey);

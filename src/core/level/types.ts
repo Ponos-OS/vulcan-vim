@@ -11,6 +11,11 @@ export interface Npc {
   readonly lines: readonly string[];
 }
 
+export interface GoalData {
+  readonly kind: string;
+  readonly targets?: readonly (readonly [number, number])[];
+}
+
 export interface Room {
   readonly text: readonly string[];
   readonly markers: readonly string[];
@@ -25,7 +30,7 @@ export interface LevelData {
   readonly rooms?: readonly Room[];
   readonly timed?: boolean;
   readonly legend?: Readonly<Record<string, Npc>>;
-  readonly goal: { readonly kind: string };
+  readonly goal: GoalData;
   readonly par: string;
 }
 
@@ -48,6 +53,7 @@ export type LevelEvent =
   | { readonly type: 'collected'; readonly at: Position }
   | { readonly type: 'roomChanged'; readonly room: number }
   | { readonly type: 'caught' }
+  | { readonly type: 'targetReached'; readonly at: Position }
   | { readonly type: 'completed'; readonly keystrokes: number };
 
 export interface LevelSession {

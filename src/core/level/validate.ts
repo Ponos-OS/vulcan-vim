@@ -10,6 +10,7 @@ export function validateLevel(level: LevelData): string[] {
   const rooms = roomsOf(level);
   return [
     ...validateId(level),
+    ...validateSequenceRooms(level),
     ...rooms.flatMap((room, index) =>
       validateRoom(level, room).map((problem) =>
         rooms.length > 1 ? `room ${index + 1}: ${problem}` : problem,
@@ -18,6 +19,12 @@ export function validateLevel(level: LevelData): string[] {
     ...validateLegend(level, rooms),
     ...validatePar(level),
   ].map((problem) => `${level.id}: ${problem}`);
+}
+
+function validateSequenceRooms({ goal, rooms }: LevelData): string[] {
+  return goal.kind === 'sequence' && (rooms?.length ?? 0) > 0
+    ? ['sequence cannot be combined with rooms']
+    : [];
 }
 
 function validateId({ id }: LevelData): string[] {
@@ -46,7 +53,7 @@ function validateRoom(level: LevelData, { text, markers }: Room): string[] {
 
   const rule = GOAL_RULES[level.goal.kind];
   if (!rule) return [...problems, `unknown goal kind "${level.goal.kind}"`];
-  return [...problems, ...rule.validate(parseLayout({ markers }))];
+  return [...problems, ...rule.validate(parseLayout({ markers }), level.goal)];
 }
 
 function validateLegend(level: LevelData, rooms: readonly Room[]): string[] {
