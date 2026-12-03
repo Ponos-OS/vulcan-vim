@@ -248,6 +248,8 @@ The goal is that Vim becomes second nature. Learning a command once is not enoug
 - Focus on protecting my code while letting me to opensource it and yet I should be able to make money through google ads. But others must not be allowed to sell it as it is.
 - I guess I would need to use "fair code" license.
 
+Decision: PolyForm Noncompete 1.0.0. Others may read, modify and use the code for noncommercial purposes only, so nobody can resell it or run their own ad-funded copy. It is not OSI open source. `LICENSE` holds the text and `package.json` sets `license` to `PolyForm-Noncompete-1.0.0`.
+
 ## Technical Details
 
 - Store the game state (user's progress) in the local storage.
@@ -263,6 +265,35 @@ The goal is that Vim becomes second nature. Learning a command once is not enoug
   - Use `@sematic-release` to create new versions.
   - For GitHub Pages you should use what I did here: `/home/mjb/projects/pdf-to-text/.github/workflows/deploy.yml`.
 - We must have a nice build script in the `package.json` to bundle everything and have a standalone artifact which can be deployed and served as GH Pages.
+
+### Foundation
+
+The first piece of work is the repo foundation only: tooling, CI/CD, budgets and layout. No gameplay yet.
+
+#### Repo and tooling
+
+| Concern         | Decision                                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Package         | pnpm, a single package (no workspace), ESM, TypeScript in strict mode, `packageManager` pinned. Node and pnpm versions match `smart-novel`.                         |
+| Bundler         | Vite with no plugins. Relative base so the static build works under a GH Pages sub-path. Output goes to `dist/`. The vitest config lives in the same file.          |
+| Tests           | vitest. Unit tests sit next to the source, integration tests live in `tests/`. Node environment by default, a DOM only for `ui/` tests.                             |
+| Lint and format | `oxlint` and `oxfmt`. No git hooks.                                                                                                                                 |
+| Size budget     | `size-limit` enforces the game JS budget (60 KB gzipped, excluding the ad script) and fails CI when exceeded.                                                       |
+| Scripts         | `dev`, `build` (typecheck, then Vite build into a standalone `dist/`), `preview`, `test`, `lint`, `format`, `size`.                                                 |
+| Layout          | `src/core`, `src/anim`, `src/render`, `src/ui`, `src/levels`, plus `src/main.ts` and a root `index.html`. Each folder starts with one small module and a real test. |
+| Boundary rule   | `core/` must not import from `render/`, `anim/` or `ui/`. A test scans the imports and fails when the rule is broken.                                               |
+| Dependencies    | None at runtime for now. `@tweenjs/tween.js` is added when the animation work needs it.                                                                             |
+| README          | Short, no emojis, with a note on the license.                                                                                                                       |
+
+#### CI and release
+
+Modelled on the `smart-novel` and `pdf-to-text` workflows, with deploys happening after a release.
+
+- `build.yml`: runs on pull requests and pushes to `main`. Installs, lints, checks formatting, typechecks, tests, builds, runs `size-limit`, and uploads `dist/` as an artifact.
+- `release.yml`: runs after a green `main` build (`workflow_run`). Runs `semantic-release` with the `conventionalcommits` preset, commits the `package.json` bump and the changelog.
+- `deploy.yml`: runs only when the release produced a new version. Checks out the tag, builds, and publishes with the official `actions/upload-pages-artifact` and `actions/deploy-pages` actions (no `gh-pages` branch, no third-party deploy action).
+- Release rules: `feat` is a minor release, `fix` a patch, breaking changes a major. `chore`, `docs`, `style`, `refactor`, `test`, `build` and `ci` do not release, so they do not deploy. The first `feat` or `fix` publishes the site.
+- Out of scope for the foundation: the game itself, ads and the consent banner, the sprite atlas build step.
 
 ## Rendering, Animation & Performance
 
