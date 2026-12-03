@@ -62,6 +62,7 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
     lines: stepped.state.lines,
     cursor: stepped.state.cursor,
     keystrokes,
+    engineEvents: stepped.events,
   });
   const board = withCursor(
     applyEdits(stepped.state, session.layout, updated.edits),

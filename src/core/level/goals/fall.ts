@@ -42,10 +42,14 @@ export const fall = defineGoalRule<FallState>({
       reached: false,
     };
   },
-  update: (goal, { layout, lines, cursor }) => {
+  update: (goal, { layout, lines, cursor, engineEvents }) => {
     const keys = goal.keys + 1;
     if (standsOnExit(layout, cursor)) {
       return { goal: { ...goal, keys, reached: true }, events: [] };
+    }
+    const stuck = engineEvents.some((event) => event.type === 'bumped');
+    if (stuck && layout.walls.length > 0) {
+      return { goal: { ...goal, keys }, events: [{ type: 'caught' }] };
     }
     const edits: BoardEdit[] = [];
     const front = Math.max(keys - goal.grace, 0) * goal.speed;

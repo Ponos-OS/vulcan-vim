@@ -109,6 +109,21 @@ describe('fall', () => {
     expect(session.layout.walls.length).toBeGreaterThan(0);
   });
 
+  it('restarts the room when a key bumps into the collapsed edge', () => {
+    const { session, events } = run(level(1), ['l', 'l', 'h', 'h', 'h']);
+
+    expect(events.some((event) => event.type === 'caught')).toBe(true);
+    expect(session.layout.walls).toEqual([]);
+    expect(session.engine.cursor).toEqual({ row: 0, col: 0 });
+  });
+
+  it('does not restart on a bump before anything has collapsed', () => {
+    const { session, events } = run(level(1, 5), ['k']);
+
+    expect(events.some((event) => event.type === 'caught')).toBe(false);
+    expect(session.engine.cursor).toEqual({ row: 0, col: 0 });
+  });
+
   it('needs an exit', () => {
     expect(
       fall.validate(parseLayout({ markers: ['@'] }), {

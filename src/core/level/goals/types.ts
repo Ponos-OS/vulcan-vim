@@ -1,4 +1,5 @@
 import type { Position } from '../../types.ts';
+import type { EngineEvent } from '../../types.ts';
 import type { GoalData, LevelEvent, LevelLayout } from '../types.ts';
 
 export interface BoardEdit {
@@ -19,6 +20,7 @@ export interface GoalContext {
   readonly lines: readonly string[];
   readonly cursor: Position;
   readonly keystrokes: number;
+  readonly engineEvents: readonly EngineEvent[];
 }
 
 export interface GoalProgress {
