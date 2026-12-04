@@ -1,6 +1,6 @@
 import { cellKey } from '../../buffer.ts';
 import type { Position } from '../../types.ts';
-import type { LevelEvent } from '../types.ts';
+import { HAZARD_SPRITES, type HazardStyle, type LevelEvent } from '../types.ts';
 import { defineGoalRule } from './types.ts';
 
 export const GLITCH_STEP_MS = 500;
@@ -19,6 +19,7 @@ interface Glitch {
   readonly heading: Position;
   readonly route: readonly Position[];
   readonly stop: number;
+  readonly style?: HazardStyle;
 }
 
 interface ChaseState {
@@ -32,14 +33,16 @@ export const chase = defineGoalRule<ChaseState>({
     ...(patrols.every(({ route }) => route.length > 0)
       ? []
       : ['every patrol needs a non-empty route']),
+    ...patrols.flatMap(({ style }) => styleProblems(style)),
     ...(goal ? [] : ['chase needs a "*" marker']),
   ],
   start: (_layout, { patrols = [] }) => ({
-    glitches: patrols.map(({ at, route }) => ({
+    glitches: patrols.map(({ at, route, style }) => ({
       at: toPosition(at),
       heading: START_HEADING,
       route: route.map(toPosition),
       stop: 0,
+      style,
     })),
     reached: false,
   }),
@@ -60,7 +63,24 @@ export const chase = defineGoalRule<ChaseState>({
   },
   isComplete: (goal) => goal.reached,
   hazards: (goal) => goal.glitches.map((glitch) => glitch.at),
+  hazardStyles: (goal) => goal.glitches.map((glitch) => glitch.style),
 });
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+function styleProblems(style: HazardStyle | undefined): string[] {
+  if (!style) {
+    return [];
+  }
+  return [
+    ...(HAZARD_SPRITES.includes(style.sprite)
+      ? []
+      : [`unknown patrol sprite "${style.sprite}"`]),
+    ...(HEX_COLOR.test(style.color)
+      ? []
+      : [`patrol color "${style.color}" must look like #rrggbb`]),
+  ];
+}
 
 function toPosition([row, col]: readonly [number, number]): Position {
   return { row, col };

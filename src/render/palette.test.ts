@@ -4,7 +4,7 @@ import { err } from '../core/result.ts';
 import { PALETTE_NAMES, readPalette } from './palette.ts';
 
 describe('readPalette', () => {
-  it('reads every colour from its CSS variable, trimmed', () => {
+  it('reads every color from its CSS variable, trimmed', () => {
     const result = readPalette((name) => ` ${name}-value `);
 
     if (!result.ok) {

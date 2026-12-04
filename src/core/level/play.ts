@@ -11,6 +11,7 @@ import { GOAL_RULES } from './goals/index.ts';
 import type { GoalProgress } from './goals/types.ts';
 import { parseLayout, roomsOf } from './layout.ts';
 import type {
+  HazardStyle,
   LevelData,
   LevelEvent,
   LevelPlayResult,
@@ -190,6 +191,12 @@ export function progressOf(session: LevelSession): GoalProgress | undefined {
 
 export function hazardsOf(session: LevelSession): readonly Position[] {
   return goalRule(session.level).hazards?.(session.goal) ?? [];
+}
+
+export function hazardStylesOf(
+  session: LevelSession,
+): readonly (HazardStyle | undefined)[] {
+  return goalRule(session.level).hazardStyles?.(session.goal) ?? [];
 }
 
 function goalRule(level: LevelData) {

@@ -40,7 +40,7 @@ describe('npc sprites', () => {
     expect(svg).toContain('width="12"');
   });
 
-  it('gives every sprite its own colour scheme', () => {
+  it('gives every sprite its own color scheme', () => {
     const schemes = files.map((file) => {
       const svg = readFileSync(new URL(file, SPRITE_DIR), 'utf8');
       return [...new Set(svg.match(/#[0-9a-f]{6}/gi))].sort().join();

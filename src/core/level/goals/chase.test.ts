@@ -106,6 +106,50 @@ describe('chase validation', () => {
       'every patrol needs a non-empty route',
     ]);
   });
+
+  it('accepts a patrol style and does not require one', () => {
+    const styled = patrol([[0, 0]]);
+    const data = {
+      kind: 'chase',
+      patrols: [
+        { ...styled, style: { sprite: 'alien', color: '#fc8181' } },
+        patrol([[0, 0]]),
+      ],
+    };
+
+    expect(chase.validate(layoutOf(['@ *']), data as GoalData)).toEqual([]);
+  });
+
+  it('rejects an unknown sprite and a color that is not #rrggbb', () => {
+    const styled = (style: unknown) => ({
+      kind: 'chase',
+      patrols: [{ ...patrol([[0, 0]]), style }],
+    });
+
+    expect(
+      chase.validate(
+        layoutOf(['@ *']),
+        styled({ sprite: 'blob', color: '#fc8181' }) as GoalData,
+      ),
+    ).toEqual(['unknown patrol sprite "blob"']);
+    expect(
+      chase.validate(
+        layoutOf(['@ *']),
+        styled({ sprite: 'alien', color: 'red" onload="x' }) as GoalData,
+      ),
+    ).toEqual(['patrol color "red" onload="x" must look like #rrggbb']);
+  });
+
+  it('hands each glitch its own style, in patrol order', () => {
+    const style = { sprite: 'alien', color: '#4fd1c5' } as const;
+    const data = {
+      kind: 'chase',
+      patrols: [{ ...patrol([[0, 0]]), style }, patrol([[0, 0]])],
+    };
+    const goal = chase.start(layoutOf(['@ *']), data as GoalData);
+
+    expect(chase.hazardStyles?.(goal)).toEqual([style, undefined]);
+  });
 });
 
 describe('chase', () => {

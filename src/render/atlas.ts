@@ -20,12 +20,12 @@ export function glyphIndex(char: string): number {
 
 export function glyphRect(
   cell: CellSize,
-  colourIndex: number,
+  colorIndex: number,
   char: string,
 ): GlyphRect {
   return {
     sx: glyphIndex(char) * cell.width,
-    sy: colourIndex * cell.height,
+    sy: colorIndex * cell.height,
     sw: cell.width,
     sh: cell.height,
   };
@@ -35,11 +35,11 @@ export function buildAtlas(
   cell: CellSize,
   fontPx: number,
   family: string,
-  colours: readonly string[],
+  colors: readonly string[],
 ): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = GLYPH_COUNT * cell.width;
-  canvas.height = colours.length * cell.height;
+  canvas.height = colors.length * cell.height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('2D canvas is not available');
@@ -48,14 +48,14 @@ export function buildAtlas(
   ctx.font = `${fontPx}px ${family}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  colours.forEach((colour, colourIndex) => {
-    ctx.fillStyle = colour;
+  colors.forEach((color, colorIndex) => {
+    ctx.fillStyle = color;
     for (let index = 0; index < GLYPH_COUNT; index++) {
       const char = String.fromCharCode(FIRST_GLYPH + index);
       ctx.fillText(
         char,
         index * cell.width + cell.width / 2,
-        colourIndex * cell.height + cell.height / 2,
+        colorIndex * cell.height + cell.height / 2,
       );
     }
   });

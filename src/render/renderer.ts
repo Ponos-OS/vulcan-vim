@@ -3,7 +3,11 @@ import type { Point, Pop } from '../anim/animator.ts';
 import { cellKey } from '../core/buffer.ts';
 import { err, ok, type Result } from '../core/result.ts';
 import type { Key } from '../core/types.ts';
-import type { LevelData, LevelLayout } from '../core/level/types.ts';
+import type {
+  HazardStyle,
+  LevelData,
+  LevelLayout,
+} from '../core/level/types.ts';
 import { backingSize } from './backing-size.ts';
 import { buildAtlas, glyphRect } from './atlas.ts';
 import { backdropFor, type Backdrop } from './backdrop.ts';
@@ -15,13 +19,14 @@ import {
   type CellSize,
   type FontRatios,
 } from './metrics.ts';
+import { hazardSprites } from './hazard-sprites.ts';
 import { isReady, loadNpcSprites, spriteIndexFor } from './npc-sprites.ts';
 import type { Palette } from './palette.ts';
 
 export const FONT_FAMILY =
   'ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace';
 
-const COLOURS = [
+const COLORS = [
   'text',
   'surface',
   'wall',
@@ -30,7 +35,7 @@ const COLOURS = [
   'magic',
   'danger',
 ] as const;
-type ColourName = (typeof COLOURS)[number];
+type ColorName = (typeof COLORS)[number];
 
 const FIT = { min: 14, max: 64, fill: 0.8 } as const;
 const PANEL_PADDING = { cols: 2, rows: 1 } as const;
@@ -40,7 +45,7 @@ export interface SceneFrame {
   readonly bumpOffset: Point;
   readonly pops: readonly Pop[];
   readonly collected: ReadonlySet<string>;
-  readonly hazards: readonly Point[];
+  readonly hazards: readonly (Point & { readonly style?: HazardStyle })[];
   readonly targets: readonly Point[];
   readonly cursorVisible: boolean;
   readonly embers: readonly Particle[];
@@ -87,9 +92,10 @@ export function createRenderer(options: {
   const ratios: FontRatios = measureFontRatios(ctx, FONT_FAMILY);
   let backdrop: Backdrop = backdropFor(undefined);
   let palette: Palette = { ...options.palette, surface: backdrop.surface };
-  let colours = COLOURS.map((name) => palette[name]);
+  let colors = COLORS.map((name) => palette[name]);
 
   const npcImages = loadNpcSprites();
+  const hazardImages = hazardSprites();
   let room: Room | undefined;
   let stage: { width: number; height: number; ratio: number } | undefined;
   let geometry: Geometry | undefined;
@@ -104,7 +110,7 @@ export function createRenderer(options: {
     ) {
       return atlasCache.atlas;
     }
-    const atlas = buildAtlas(cell, fontPx, FONT_FAMILY, colours);
+    const atlas = buildAtlas(cell, fontPx, FONT_FAMILY, colors);
     atlasCache = { fontPx, surface: palette.surface, atlas };
     return atlas;
   }
@@ -155,12 +161,12 @@ export function createRenderer(options: {
   function glyph(
     target: CanvasRenderingContext2D,
     g: Geometry,
-    colour: ColourName,
+    color: ColorName,
     char: string,
     x: number,
     y: number,
   ): void {
-    const rect = glyphRect(g.cell, COLOURS.indexOf(colour), char);
+    const rect = glyphRect(g.cell, COLORS.indexOf(color), char);
     target.drawImage(
       g.atlas,
       rect.sx,
@@ -304,7 +310,16 @@ export function createRenderer(options: {
     }
 
     for (const hazard of frame.hazards) {
-      mark(g, 'danger', '!', { row: hazard.y, col: hazard.x }, text);
+      const cell = { row: hazard.y, col: hazard.x };
+      const creature = hazard.style && hazardImages.get(hazard.style);
+      if (isReady(creature)) {
+        const [x, y] = at(cell.col, cell.row);
+        ctx.fillStyle = palette.surface;
+        ctx.fillRect(Math.round(x), Math.round(y), g.cell.width, g.cell.height);
+        drawSprite(creature, g, x, y);
+        continue;
+      }
+      mark(g, 'danger', '!', cell, text);
     }
 
     drawPops(frame.pops, g);
@@ -335,7 +350,7 @@ export function createRenderer(options: {
 
   function mark(
     g: Geometry,
-    colour: ColourName,
+    color: ColorName,
     symbol: string,
     cell: { row: number; col: number },
     text: readonly string[],
@@ -346,12 +361,12 @@ export function createRenderer(options: {
     ];
     const letter = text[cell.row]?.[cell.col];
     if (letter === undefined || letter === ' ') {
-      glyph(ctx, g, colour, symbol, x, y);
+      glyph(ctx, g, color, symbol, x, y);
       return;
     }
     ctx.fillStyle = palette.surface;
     ctx.fillRect(Math.round(x), Math.round(y), g.cell.width, g.cell.height);
-    glyph(ctx, g, colour, letter, x, y);
+    glyph(ctx, g, color, letter, x, y);
   }
 
   function drawPops(pops: readonly Pop[], g: Geometry): void {
@@ -418,7 +433,7 @@ export function createRenderer(options: {
     setLevel(level, layout, backdropName, introduced) {
       backdrop = backdropFor(backdropName);
       palette = { ...options.palette, surface: backdrop.surface };
-      colours = COLOURS.map((name) => palette[name]);
+      colors = COLORS.map((name) => palette[name]);
       const sprites = new Map<string, number>();
       for (const letter of layout.npcs.keys()) {
         const name = level.legend?.[letter]?.name ?? letter;

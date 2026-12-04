@@ -14,7 +14,7 @@ describe('glyph atlas layout', () => {
     expect(glyphIndex('\n')).toBe(glyphIndex('?'));
   });
 
-  it('places glyphs in columns and colours in rows', () => {
+  it('places glyphs in columns and colors in rows', () => {
     const cell = { width: 10, height: 20 };
 
     expect(glyphRect(cell, 0, ' ')).toEqual({ sx: 0, sy: 0, sw: 10, sh: 20 });

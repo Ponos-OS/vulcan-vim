@@ -2,6 +2,7 @@ import type { Animator, Point } from './anim/animator.ts';
 import { cellKey } from './core/buffer.ts';
 import {
   hazardsOf,
+  hazardStylesOf,
   play,
   progressOf,
   startLevel,
@@ -14,6 +15,7 @@ import type {
   LevelData,
   LevelLayout,
   LevelSession,
+  HazardStyle,
   Npc,
   Room,
 } from './core/level/types.ts';
@@ -71,6 +73,7 @@ export interface Game {
   readonly layout: LevelLayout;
   readonly collected: ReadonlySet<string>;
   readonly hazards: readonly Position[];
+  readonly hazardStyles: readonly (HazardStyle | undefined)[];
   readonly targets: readonly Position[];
   readonly lastInputAt: number;
   readonly view: GameView;
@@ -236,6 +239,9 @@ export function createGame(deps: GameDeps): Game {
     },
     get hazards() {
       return hazardsOf(session);
+    },
+    get hazardStyles() {
+      return hazardStylesOf(session);
     },
     get targets() {
       return targetsOf(session);

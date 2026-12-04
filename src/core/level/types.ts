@@ -11,9 +11,19 @@ export interface Npc {
   readonly lines: readonly string[];
 }
 
+export const HAZARD_SPRITES = ['alien'] as const;
+
+export type HazardSprite = (typeof HAZARD_SPRITES)[number];
+
+export interface HazardStyle {
+  readonly sprite: HazardSprite;
+  readonly color: string;
+}
+
 export interface PatrolData {
   readonly at: readonly [number, number];
   readonly route: readonly (readonly [number, number])[];
+  readonly style?: HazardStyle;
 }
 
 export interface GoalData {

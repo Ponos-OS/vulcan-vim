@@ -306,7 +306,11 @@ export async function startApp(root: HTMLElement): Promise<void> {
       bumpOffset: animator.bumpOffset,
       pops: animator.pops,
       collected: current.collected,
-      hazards: current.hazards.map((cell) => ({ x: cell.col, y: cell.row })),
+      hazards: current.hazards.map((cell, index) => ({
+        x: cell.col,
+        y: cell.row,
+        style: current.hazardStyles[index],
+      })),
       targets: current.targets.map((cell) => ({ x: cell.col, y: cell.row })),
       cursorVisible: reducedMotion || cursorVisible(now, current.lastInputAt),
       embers: embers.particles,

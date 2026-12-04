@@ -1,6 +1,11 @@
 import type { Position } from '../../types.ts';
 import type { EngineEvent } from '../../types.ts';
-import type { GoalData, LevelEvent, LevelLayout } from '../types.ts';
+import type {
+  GoalData,
+  HazardStyle,
+  LevelEvent,
+  LevelLayout,
+} from '../types.ts';
 
 export interface BoardEdit {
   readonly at: Position;
@@ -47,6 +52,7 @@ export interface GoalRule {
   update(goal: unknown, context: GoalContext): GoalResult<unknown>;
   isComplete(goal: unknown, layout: LevelLayout): boolean;
   hazards?(goal: unknown): readonly Position[];
+  hazardStyles?(goal: unknown): readonly (HazardStyle | undefined)[];
   targets?(goal: unknown): readonly Position[];
   progress?(goal: unknown): GoalProgress;
 }
@@ -64,6 +70,7 @@ export interface TypedGoalRule<State> {
   update(goal: State, context: GoalContext): GoalResult<State>;
   isComplete(goal: State, layout: LevelLayout): boolean;
   hazards?(goal: State): readonly Position[];
+  hazardStyles?(goal: State): readonly (HazardStyle | undefined)[];
   targets?(goal: State): readonly Position[];
   progress?(goal: State): GoalProgress;
 }
