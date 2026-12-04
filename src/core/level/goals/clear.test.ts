@@ -37,16 +37,24 @@ describe('clear', () => {
     expect(run(data, ['l', 'x']).status).toBe('complete');
   });
 
-  it('is not complete while the text lost something that was not glitch', () => {
+  it('catches the player as soon as text that was not glitch is lost', () => {
     const data = level(['a%', 'keep this', '%']);
 
-    const lostText = run(data, [...'lxjddx']);
-    expect(lostText.status).toBe('playing');
+    let session = startLevel(data, keys);
+    for (const key of 'lxj') {
+      session = play(session, key).session;
+    }
+    const result = play(session, 'd');
+    const caught = play(result.session, 'd');
+
+    expect(caught.events).toContainEqual({ type: 'caught' });
+    expect(caught.session.engine.lines).toEqual(['a%', 'keep this', '%']);
+    expect(caught.session.status).toBe('playing');
     expect(run(data, [...'lxjjx']).status).toBe('complete');
   });
 
-  it('completes again once an undo gives the lost text back', () => {
-    const data = level(['%', 'keep', '%']);
+  it('lets a forgiving level keep going and recover with undo', () => {
+    const data = level(['%', 'keep', '%'], { forgiving: true });
 
     const mistake = run(data, ['j', 'd', 'd', 'k', 'x']);
     expect(mistake.status).toBe('playing');
@@ -87,6 +95,9 @@ describe('clear', () => {
     ]);
     expect(validateLevel(level(['a%'], { needs: ['dance'] }))).toEqual([
       '4.1: clear "needs" may only list "undo" and "redo"',
+    ]);
+    expect(validateLevel(level(['a%'], { forgiving: 'yes' }))).toEqual([
+      '4.1: clear "forgiving" must be a boolean',
     ]);
     expect(validateLevel(level(['a%']))).toEqual([]);
   });

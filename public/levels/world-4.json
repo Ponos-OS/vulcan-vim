@@ -100,7 +100,12 @@
           ]
         }
       },
-      "goal": { "kind": "clear", "glitch": "%", "needs": ["undo", "redo"] },
+      "goal": {
+        "kind": "clear",
+        "glitch": "%",
+        "needs": ["undo", "redo"],
+        "forgiving": true
+      },
       "par": "jddjddu<C-r>"
     },
     {
@@ -239,7 +244,7 @@
           ]
         }
       },
-      "goal": { "kind": "clear", "glitch": "%" },
+      "goal": { "kind": "clear", "glitch": "%", "forgiving": true },
       "par": "jdwjf%.jw.w.kkkk;de"
     },
     {

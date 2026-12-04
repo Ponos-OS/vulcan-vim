@@ -9,6 +9,7 @@ type Move = (typeof MOVES)[number];
 interface ClearParameters {
   readonly glitch: string;
   readonly needs: readonly Move[];
+  readonly forgiving: boolean;
 }
 
 interface ClearState extends ClearParameters {
@@ -21,6 +22,7 @@ interface ClearState extends ClearParameters {
 function parseParameters({
   glitch,
   needs = [],
+  forgiving = false,
 }: GoalData): Result<ClearParameters> {
   if (typeof glitch !== 'string' || glitch.length !== 1 || glitch === ' ') {
     return err(new Error('clear needs a one-character "glitch"'));
@@ -30,7 +32,10 @@ function parseParameters({
   if (!valid) {
     return err(new Error('clear "needs" may only list "undo" and "redo"'));
   }
-  return ok({ glitch, needs: needs as Move[] });
+  if (typeof forgiving !== 'boolean') {
+    return err(new Error('clear "forgiving" must be a boolean'));
+  }
+  return ok({ glitch, needs: needs as Move[], forgiving });
 }
 
 function glitchCells(
@@ -64,7 +69,7 @@ export const clear = defineGoalRule<ClearState>({
     const parameters = parseParameters(data);
     const values = parameters.ok
       ? parameters.value
-      : { glitch: '\0', needs: [] };
+      : { glitch: '\0', needs: [], forgiving: false };
     return {
       ...values,
       used: [],
@@ -83,14 +88,15 @@ export const clear = defineGoalRule<ClearState>({
           : moves,
       [...goal.used],
     );
+    const intact = withoutGlitch(lines, goal.glitch) === goal.target;
     return {
       goal: {
         ...goal,
         used,
         cells: glitchCells(lines, goal.glitch),
-        intact: withoutGlitch(lines, goal.glitch) === goal.target,
+        intact,
       },
-      events: [],
+      events: intact || goal.forgiving ? [] : [{ type: 'caught' }],
     };
   },
   isComplete: (goal) =>
