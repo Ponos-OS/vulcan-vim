@@ -15,6 +15,7 @@ import {
   type CellSize,
   type FontRatios,
 } from './metrics.ts';
+import { isReady, loadNpcSprites, spriteIndexFor } from './npc-sprites.ts';
 import type { Palette } from './palette.ts';
 
 export const FONT_FAMILY =
@@ -47,7 +48,7 @@ export interface SceneFrame {
 
 export interface Renderer {
   setLevel(
-    level: Pick<LevelData, 'text'>,
+    level: Pick<LevelData, 'text' | 'legend'>,
     layout: LevelLayout,
     backdrop: string | undefined,
     introduced: readonly Key[],
@@ -60,6 +61,7 @@ interface Room {
   readonly text: readonly string[];
   readonly layout: LevelLayout;
   readonly introduced: readonly Key[];
+  readonly sprites: ReadonlyMap<string, number>;
 }
 
 interface Geometry {
@@ -87,6 +89,7 @@ export function createRenderer(options: {
   let palette: Palette = { ...options.palette, surface: backdrop.surface };
   let colours = COLOURS.map((name) => palette[name]);
 
+  const npcImages = loadNpcSprites();
   let room: Room | undefined;
   let stage: { width: number; height: number; ratio: number } | undefined;
   let geometry: Geometry | undefined;
@@ -292,6 +295,11 @@ export function createRenderer(options: {
       mark(g, 'treasure', 'o', coin, text);
     }
     for (const [letter, npc] of layout.npcs) {
+      const image = npcImages[room.sprites.get(letter) ?? -1];
+      if (isReady(image)) {
+        drawSprite(image, g, ...at(npc.col, npc.row));
+        continue;
+      }
       glyph(ctx, g, 'teal', letter, ...at(npc.col, npc.row));
     }
 
@@ -302,6 +310,27 @@ export function createRenderer(options: {
     drawPops(frame.pops, g);
     drawCursor(frame, g, text);
     drawEmbers(frame.embers, g);
+  }
+
+  function drawSprite(
+    image: HTMLImageElement,
+    g: Geometry,
+    x: number,
+    y: number,
+  ): void {
+    const scale = Math.min(
+      g.cell.width / image.naturalWidth,
+      g.cell.height / image.naturalHeight,
+    );
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
+    ctx.drawImage(
+      image,
+      Math.round(x + (g.cell.width - width) / 2),
+      Math.round(y + (g.cell.height - height) / 2),
+      Math.round(width),
+      Math.round(height),
+    );
   }
 
   function mark(
@@ -390,7 +419,12 @@ export function createRenderer(options: {
       backdrop = backdropFor(backdropName);
       palette = { ...options.palette, surface: backdrop.surface };
       colours = COLOURS.map((name) => palette[name]);
-      room = { text: level.text, layout, introduced };
+      const sprites = new Map<string, number>();
+      for (const letter of layout.npcs.keys()) {
+        const name = level.legend?.[letter]?.name ?? letter;
+        sprites.set(letter, spriteIndexFor(name));
+      }
+      room = { text: level.text, layout, introduced, sprites };
       prepare();
     },
     resize(width, height, devicePixelRatio) {

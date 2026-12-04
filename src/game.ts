@@ -85,7 +85,7 @@ export interface GameDeps {
   readonly levels: readonly LevelData[];
   readonly renderer: {
     setLevel(
-      room: Pick<Room, 'text'>,
+      room: Pick<Room, 'text'> & Pick<LevelData, 'legend'>,
       layout: LevelLayout,
       backdrop: string | undefined,
       introduced: readonly Key[],
@@ -173,7 +173,7 @@ export function createGame(deps: GameDeps): Game {
 
   function redrawBoard(): void {
     renderer.setLevel(
-      { text: stageText(session) },
+      { text: stageText(session), legend: session.level.legend },
       session.layout,
       session.level.backdrop,
       session.level.introduces,
