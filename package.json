@@ -1,6 +1,6 @@
 {
   "name": "vulcan-vim",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "A browser puzzle game that teaches Vim, played as a blinking cursor across the solar system.",
   "homepage": "https://github.com/Ponos-OS/vulcan-vim",

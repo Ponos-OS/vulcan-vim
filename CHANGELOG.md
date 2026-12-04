@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/Ponos-OS/vulcan-vim/compare/v1.0.0...v1.1.0) (2026-12-04)
+
+### Features
+
+* added the About, How to play and Cheat sheet pages, a privacy ([f192685](https://github.com/Ponos-OS/vulcan-vim/commit/f192685bcd30374c1dccf8e63d48bf8d5c5fd3ad))
+
 ## 1.0.0 (2026-12-04)
 
 ### Features
