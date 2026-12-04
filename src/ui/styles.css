@@ -1,4 +1,4 @@
-@layer base, hud, overlays, galaxy;
+@layer base, hud, overlays, galaxy, ads;
 
 @property --grow {
   syntax: '<number>';
@@ -611,6 +611,36 @@
     .orbit > .body,
     .moon.next {
       animation: none;
+    }
+  }
+}
+
+@layer ads {
+  .ads {
+    display: none;
+  }
+
+  @media (min-width: 1000px) and (min-height: 640px) {
+    .ads:not([hidden]) {
+      display: block;
+      position: fixed;
+      inset-block: 0;
+      inset-inline-end: 0;
+      box-sizing: border-box;
+      inline-size: 160px;
+      block-size: 600px;
+      margin-block: auto;
+    }
+
+    .adsbygoogle {
+      display: inline-block;
+      inline-size: 160px;
+      block-size: 600px;
+    }
+
+    #app:has(> .ads:not([hidden])) {
+      box-sizing: border-box;
+      padding-inline-end: 160px;
     }
   }
 }

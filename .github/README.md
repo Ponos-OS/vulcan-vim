@@ -19,6 +19,8 @@ pnpm dev
 | `pnpm build`  | Typechecks, then builds the static site to `dist/` |
 | `pnpm size`   | Checks the gzipped JS budget (60 kB)               |
 
+Ads are off unless `VITE_ADSENSE_CLIENT` and `VITE_ADSENSE_SLOT` are set at build time. The deploy workflow reads them from the `ADSENSE_CLIENT` and `ADSENSE_SLOT` repository variables.
+
 Releases are cut by semantic-release from conventional commits. Each release is deployed to GitHub Pages.
 
 ## License

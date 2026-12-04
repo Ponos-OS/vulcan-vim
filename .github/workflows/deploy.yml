@@ -45,6 +45,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          VITE_ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
+          VITE_ADSENSE_SLOT: ${{ vars.ADSENSE_SLOT }}
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

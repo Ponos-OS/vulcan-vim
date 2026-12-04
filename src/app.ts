@@ -3,6 +3,7 @@ import { createAnimator } from './anim/animator.ts';
 import { createEmbers } from './anim/embers.ts';
 import { browserScheduler, createLoop, type FrameResult } from './anim/loop.ts';
 import { createQualityController } from './anim/quality.ts';
+import { createAds, loadAdsWhenReady } from './ads/ads.ts';
 import { attempt } from './core/result.ts';
 import { parseLevelId } from './core/level/level-id.ts';
 import { stars } from './core/level/stars.ts';
@@ -105,7 +106,11 @@ export async function startApp(root: HTMLElement): Promise<void> {
     menu.element,
     moons.element,
   );
-  root.replaceChildren(hud.element, stage, miniGalaxy.element);
+  const ads = createAds({
+    client: import.meta.env.VITE_ADSENSE_CLIENT,
+    slot: import.meta.env.VITE_ADSENSE_SLOT,
+  });
+  root.replaceChildren(hud.element, stage, miniGalaxy.element, ads.element);
   const rendering = createRenderer({ canvas, palette: palette.value });
   if (!rendering.ok) {
     showMessage(root, 'Your browser cannot draw the game canvas.');
@@ -335,7 +340,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   function fitStage(): void {
     renderer.resize(
-      Math.min(window.innerWidth - STAGE_MARGIN, STAGE_MAX.width),
+      Math.min(
+        window.innerWidth - STAGE_MARGIN - ads.element.offsetWidth,
+        STAGE_MAX.width,
+      ),
       Math.min(
         window.innerHeight - STAGE_MARGIN - hud.element.offsetHeight,
         STAGE_MAX.height,
@@ -377,6 +385,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   refresh();
   fitStage();
+  loadAdsWhenReady(ads);
   if (firstVisit) {
     welcome.show();
   }
