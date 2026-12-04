@@ -32,12 +32,15 @@ import type {
 const MAX_COUNT = 99999;
 const PLAIN_EDITS: readonly Key[] = ['x', 'u', 'Ctrl-r', '.'];
 
+/** A step result that also reports whether the key press edited the buffer. */
 interface Outcome extends StepResult {
   readonly edited?: boolean;
 }
 
+/** Optional starting conditions for `createState`. */
 export interface StateOptions {
   readonly cursor?: Position;
+  /** Cells the cursor cannot cross or delete. */
   readonly blocked?: readonly Position[];
 }
 
