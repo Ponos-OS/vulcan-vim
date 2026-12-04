@@ -41,6 +41,22 @@ function button(label: string, onClick: () => void): HTMLButtonElement {
   return element;
 }
 
+const PAGES = [
+  { label: 'How to play', href: './how-to-play.html' },
+  { label: 'Cheat sheet', href: './cheat-sheet.html' },
+  { label: 'About', href: './about.html' },
+] as const;
+
+export function pageLink(label: string, href: string): HTMLAnchorElement {
+  const element = document.createElement('a');
+  element.textContent = label;
+  element.href = href;
+  element.target = '_blank';
+  element.rel = 'noopener';
+  element.addEventListener('click', () => element.blur());
+  return element;
+}
+
 export function createHud(handlers: HudHandlers): Hud {
   const element = document.createElement('header');
   element.className = 'hud';
@@ -76,6 +92,7 @@ export function createHud(handlers: HudHandlers): Hud {
     notice,
     name,
     button('Save', handlers.onSave),
+    ...PAGES.map((page) => pageLink(page.label, page.href)),
   );
 
   return {

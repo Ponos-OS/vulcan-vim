@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d1413" />
+    <meta
+      name="description"
+      content="The Vim commands taught in Vulcan Vim, grouped by world."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="stylesheet" href="/src/pages/pages.css" />
+    <title>Vim cheat sheet - Vulcan Vim</title>
+  </head>
+  <body>
+    <main class="page">
+      <nav class="page-nav" aria-label="Pages">
+        <a href="./index.html">Play</a>
+        <a href="./how-to-play.html">How to play</a>
+        <a href="./cheat-sheet.html">Vim cheat sheet</a>
+        <a href="./about.html">About</a>
+        <a href="./privacy.html">Privacy policy</a>
+      </nav>
+      <h1>Vim cheat sheet</h1>
+      <p>
+        The commands you learn in each world. Worlds 1 to 4 are playable now,
+        the rest are on their way.
+      </p>
+      <h2>Sun: moving</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row">
+              <code>h</code> <code>j</code> <code>k</code> <code>l</code>
+            </th>
+            <td>Left, down, up, right</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Mercury: words</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row"><code>w</code> <code>W</code></th>
+            <td>Start of the next word (<code>W</code> ignores punctuation)</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>b</code> <code>B</code></th>
+            <td>Start of the previous word</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>e</code> <code>E</code></th>
+            <td>End of the current or next word</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>ge</code> <code>gE</code></th>
+            <td>End of the previous word</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Venus: lines</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row"><code>0</code></th>
+            <td>Start of the line</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>^</code></th>
+            <td>First non-blank character</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>$</code></th>
+            <td>End of the line</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>f{char}</code> <code>F{char}</code></th>
+            <td>
+              Jump onto the next or previous <code>{char}</code> on the line
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>t{char}</code> <code>T{char}</code></th>
+            <td>
+              Jump to just before the next or previous <code>{char}</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>;</code> <code>,</code></th>
+            <td>
+              Repeat the last <code>f</code>/<code>t</code> forwards or
+              backwards
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Earth: deleting and undoing</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row"><code>x</code></th>
+            <td>Delete the character under the cursor</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>dd</code></th>
+            <td>Delete the whole line</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>d{motion}</code></th>
+            <td>
+              Delete from the cursor to where the motion lands, for example
+              <code>dw</code>, <code>d$</code>, <code>dt,</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>u</code> <code>Ctrl-r</code></th>
+            <td>Undo and redo</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>.</code></th>
+            <td>Repeat the last change</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>Coming next</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th scope="row">Mars</th>
+            <td>
+              Insert mode: <code>i a I A o O</code>, <code>Esc</code>,
+              <code>r</code>, <code>cw</code>, <code>ciw</code>, <code>cc</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Jupiter</th>
+            <td>
+              Big jumps: <code>gg G</code>, counts, <code>{ }</code>,
+              <code>%</code>, <code>H M L</code>, search with
+              <code>/ ? n N *</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Saturn</th>
+            <td>
+              Copy and select: <code>y p P</code>, <code>v V Ctrl-v</code>, text
+              objects
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Uranus</th>
+            <td>
+              Automation: macros, marks, registers, <code>:s</code>,
+              <code>:g</code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>

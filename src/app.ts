@@ -21,6 +21,7 @@ import {
 import { createSaveStore, type StorageLike } from './save/store.ts';
 import { createDialogue } from './ui/dialogue.ts';
 import { formatTime, progressText } from './ui/format.ts';
+import { createFooter } from './ui/footer.ts';
 import { createHud } from './ui/hud.ts';
 import { routeKey, shouldPreventDefault, toKey } from './ui/input.ts';
 import { detectInputCapabilities, needsKeyboard } from './ui/keyboard.ts';
@@ -110,7 +111,14 @@ export async function startApp(root: HTMLElement): Promise<void> {
     client: import.meta.env.VITE_ADSENSE_CLIENT,
     slot: import.meta.env.VITE_ADSENSE_SLOT,
   });
-  root.replaceChildren(hud.element, stage, miniGalaxy.element, ads.element);
+  const footer = createFooter();
+  root.replaceChildren(
+    hud.element,
+    stage,
+    miniGalaxy.element,
+    ads.element,
+    footer,
+  );
   const rendering = createRenderer({ canvas, palette: palette.value });
   if (!rendering.ok) {
     showMessage(root, 'Your browser cannot draw the game canvas.');
@@ -345,7 +353,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
         STAGE_MAX.width,
       ),
       Math.min(
-        window.innerHeight - STAGE_MARGIN - hud.element.offsetHeight,
+        window.innerHeight -
+          STAGE_MARGIN -
+          hud.element.offsetHeight -
+          footer.offsetHeight,
         STAGE_MAX.height,
       ),
       Math.min(window.devicePixelRatio, 2),

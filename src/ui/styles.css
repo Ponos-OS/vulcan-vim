@@ -32,7 +32,7 @@
 
   #app {
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto 1fr auto;
     place-items: center;
     block-size: 100%;
   }
@@ -128,8 +128,23 @@
     color: var(--teal);
   }
 
+  .hud a,
+  .footer a {
+    color: var(--teal);
+    white-space: nowrap;
+  }
+
+  .footer {
+    padding: 0.25rem 1rem;
+    font-size: 0.8rem;
+  }
+
   .hud-notice {
     flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--teal);
     text-align: end;
   }

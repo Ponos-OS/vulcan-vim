@@ -1,0 +1,55 @@
+@import '../ui/styles.css';
+
+body {
+  block-size: auto;
+  min-block-size: 100%;
+  line-height: 1.6;
+}
+
+.page {
+  box-sizing: border-box;
+  max-inline-size: 46rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.page h1 {
+  color: var(--cursor);
+}
+
+.page h2 {
+  margin-block-start: 2rem;
+  color: var(--forest);
+}
+
+.page a {
+  color: var(--teal);
+}
+
+.page code {
+  color: var(--treasure);
+}
+
+.page table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.page th,
+.page td {
+  padding: 0.35rem 0.75rem;
+  border-block-end: 1px solid var(--wall);
+  text-align: start;
+  vertical-align: top;
+}
+
+.page th {
+  color: var(--forest);
+}
+
+.page-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block-end: 1.5rem;
+}

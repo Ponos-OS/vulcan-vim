@@ -70,6 +70,33 @@ describe('hud', () => {
     expect(time.textContent).toBe('0:12.3');
   });
 
+  it('links to the how to play, cheat sheet and about pages', () => {
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
+
+    const links = [...hud.element.querySelectorAll('a')].map((link) => [
+      link.textContent,
+      link.getAttribute('href'),
+    ]);
+
+    expect(links).toEqual([
+      ['How to play', './how-to-play.html'],
+      ['Cheat sheet', './cheat-sheet.html'],
+      ['About', './about.html'],
+    ]);
+  });
+
+  it('gives focus back to the game after a link is clicked', () => {
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
+    document.body.append(hud.element);
+    const link = hud.element.querySelector('a') as HTMLAnchorElement;
+    link.addEventListener('click', (event) => event.preventDefault());
+    link.focus();
+
+    link.click();
+
+    expect(document.activeElement).not.toBe(link);
+  });
+
   it('shows a notice', () => {
     const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
 
