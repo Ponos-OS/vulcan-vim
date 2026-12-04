@@ -26,6 +26,7 @@ import { routeKey, shouldPreventDefault, toKey } from './ui/input.ts';
 import { detectInputCapabilities, needsKeyboard } from './ui/keyboard.ts';
 import { BODY_NAMES, createGalaxy, type GalaxyBody } from './ui/galaxy.ts';
 import { createMenu } from './ui/menu.ts';
+import { createWelcome } from './ui/welcome.ts';
 
 const STAGE_MAX = { width: 1280, height: 720 } as const;
 const STAGE_MARGIN = 32;
@@ -63,6 +64,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   const canvas = document.createElement('canvas');
   const dialogue = createDialogue();
+  const welcome = createWelcome();
   const stage = document.createElement('div');
   stage.className = 'stage';
   const hud = createHud({
@@ -80,14 +82,13 @@ export async function startApp(root: HTMLElement): Promise<void> {
       closeMenu();
       game?.goTo(levelId);
     },
-    onWorld: (world) => enterWorld(world),
     onClose: () => closeMenu(),
   });
   const miniGalaxy = createGalaxy(
     { onWorld: (world) => enterWorld(world) },
     'mini',
   );
-  stage.append(canvas, dialogue.element, menu.element);
+  stage.append(canvas, welcome.element, dialogue.element, menu.element);
   root.replaceChildren(hud.element, stage, miniGalaxy.element);
   const rendering = createRenderer({ canvas, palette: palette.value });
   if (!rendering.ok) {
@@ -113,12 +114,9 @@ export async function startApp(root: HTMLElement): Promise<void> {
   let savedTimer: number | undefined;
   let game: Game | undefined;
   let stopwatch: number | undefined;
-  let intro = !store.exists();
+  const firstVisit = !store.exists();
 
   function persist(): boolean {
-    if (intro) {
-      return true;
-    }
     unsaved = !store.write(save).ok;
     return !unsaved;
   }
@@ -204,10 +202,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (target === undefined || !isUnlocked(levelIds, save, target)) {
       return;
     }
-    const starting = intro;
-    intro = false;
     closeMenu();
-    if (starting || target !== game?.view.levelId) {
+    if (target !== game?.view.levelId) {
       game?.goTo(target);
     }
     refresh();
@@ -220,8 +216,6 @@ export async function startApp(root: HTMLElement): Promise<void> {
     miniGalaxy.element.hidden = true;
     const current = game.view.levelId;
     menu.open({
-      galaxy: galaxyModel(),
-      intro,
       worlds: loadedWorlds.map((file) => ({
         name: file.name,
         levels: file.levels.map((level) => ({
@@ -346,8 +340,8 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   refresh();
   fitStage();
-  if (intro) {
-    openMenu();
+  if (firstVisit) {
+    welcome.show();
   }
 
   window.addEventListener('keydown', (event) => {
@@ -357,9 +351,6 @@ export async function startApp(root: HTMLElement): Promise<void> {
     const route = routeKey(event, menu.isOpen);
     if (route === 'toggle-menu' || route === 'close-menu') {
       event.preventDefault();
-      if (intro) {
-        return;
-      }
       if (route === 'toggle-menu' && !menu.isOpen) {
         openMenu();
       } else {
@@ -378,6 +369,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (!current) {
       return;
     }
+    welcome.hide();
     if (shouldPreventDefault(event, key, current.allows)) {
       event.preventDefault();
     }

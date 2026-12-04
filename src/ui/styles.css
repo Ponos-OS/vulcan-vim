@@ -162,6 +162,38 @@
     }
   }
 
+  .welcome {
+    position: absolute;
+    inset-inline-start: 50%;
+    inset-block-end: 1.5rem;
+    inline-size: min(36rem, 90%);
+    box-sizing: border-box;
+    translate: -50% 0;
+    padding: 1rem 1.5rem;
+    border: 1px solid var(--forest);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--elevated) 92%, transparent);
+    text-align: center;
+    line-height: 1.5;
+
+    &[hidden] {
+      display: none;
+    }
+
+    & h1 {
+      margin-block: 0 0.5rem;
+      color: var(--forest);
+      font-size: 1.75rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    & p {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+  }
+
   .menu {
     position: absolute;
     inset: 0;
@@ -232,10 +264,6 @@
 
     &[hidden] {
       display: none;
-    }
-
-    .menu-panel & {
-      --size: min(20rem, 60vh);
     }
 
     &.mini {
