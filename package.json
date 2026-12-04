@@ -3,8 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "description": "A browser puzzle game that teaches Vim, played as a blinking cursor across the solar system.",
-  "homepage": "https://github.com/kasir-barati/vulcan-vim",
-  "bugs": "https://github.com/kasir-barati/vulcan-vim/issues",
+  "homepage": "https://github.com/Ponos-OS/vulcan-vim",
+  "bugs": "https://github.com/Ponos-OS/vulcan-vim/issues",
   "license": "PolyForm-Noncommercial-1.0.0",
   "author": {
     "name": "Kasir Barati",
@@ -12,7 +12,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kasir-barati/vulcan-vim.git"
+    "url": "git+https://github.com/Ponos-OS/vulcan-vim.git"
   },
   "type": "module",
   "scripts": {
