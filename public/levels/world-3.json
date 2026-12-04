@@ -414,7 +414,8 @@
           "lines": [
             "The Fall eats the line from the left, faster than you can walk.",
             "Every key you press, the edge moves three columns closer.",
-            "Jump, do not step. The exit is on the last row."
+            "Jump, do not step. The exit is on the last row.",
+            "The cliff goes on after the first edge. Each stretch asks for a different jump."
           ]
         }
       },
@@ -423,7 +424,133 @@
         "speed": 3,
         "grace": 2
       },
-      "par": "jtbjj"
+      "par": "jtbjjjj$jjf_;;;jj$jFcj$Tmjjft;;fsjj$Fyjjfr;;j^jjF_;;jj$jjFdjfd;;;l",
+      "rooms": [
+        {
+          "text": [
+            "the road ends where the cliff begins",
+            "dust rises from the broken stone",
+            "a crow waits on the last post",
+            "the edge is closer than it looks"
+          ],
+          "markers": [
+            "@                                   ",
+            "                                ",
+            "                             ",
+            "                               *"
+          ]
+        },
+        {
+          "text": [
+            "                                   ",
+            "ash_ash_ash_ash_ash_ash_ash_ash_ash"
+          ],
+          "markers": [
+            "@                                  ",
+            "               *                   "
+          ]
+        },
+        {
+          "text": [
+            "the cliff gives way a little at a time",
+            "every ledge is a promise it will break",
+            "do not look back at what you have crossed",
+            "cinder_cinder_cinder_cinder_cinder_cinder_cinder"
+          ],
+          "markers": [
+            "@                                     ",
+            "                                      ",
+            "                                         ",
+            "                                          *     "
+          ]
+        },
+        {
+          "text": [
+            "the cliff gives way a little at a time",
+            "every ledge is a promise it will break",
+            "stone_stone_stone_stone_stone_stone_stone"
+          ],
+          "markers": [
+            "@                                     ",
+            "                                      ",
+            "                     *                   "
+          ]
+        },
+        {
+          "text": [
+            "                                        ",
+            "dust_dust_dust_dust_dust_dust_dust_dust"
+          ],
+          "markers": [
+            "@                                       ",
+            "                 *                     "
+          ]
+        },
+        {
+          "text": [
+            "the cliff gives way a little at a time",
+            "rail_rail_rail_rail_rail_rail_rail_rail_rail_rail",
+            "do not look back at what you have crossed",
+            "ledge_ledge_ledge_ledge_ledge_ledge_ledge"
+          ],
+          "markers": [
+            "@                                     ",
+            "                                                 ",
+            "                                         ",
+            "                         *               "
+          ]
+        },
+        {
+          "text": [
+            "                                            ",
+            "char_char_char_char_char_char_char_char_char_char_char",
+            "soot_soot_soot_soot_soot_soot_soot_soot_soot_soot_soot"
+          ],
+          "markers": [
+            "@                                           ",
+            "                                                      ",
+            "             *                                        "
+          ]
+        },
+        {
+          "text": [
+            "                                            ",
+            "char_char_char_char_char_char_char_char_char_char_char",
+            "soot_soot_soot_soot_soot_soot_soot_soot_soot_soot_soot"
+          ],
+          "markers": [
+            "@                                           ",
+            "                                                      ",
+            "                             *                        "
+          ]
+        },
+        {
+          "text": [
+            "the cliff gives way a little at a time",
+            "moss_moss_moss_moss_moss_moss_moss_moss_moss_moss_moss",
+            "every ledge is a promise it will break",
+            "flint_flint_flint_flint_flint_flint_flint_flint",
+            "the wind has teeth and it is hungry now"
+          ],
+          "markers": [
+            "@                                     ",
+            "                                                      ",
+            "                                      ",
+            "                                               ",
+            "                     *                 "
+          ]
+        },
+        {
+          "text": [
+            "                                        ",
+            "dust_dust_dust_dust_dust_dust_dust_dust"
+          ],
+          "markers": [
+            "@                                       ",
+            "                     *                 "
+          ]
+        }
+      ]
     }
   ]
 }

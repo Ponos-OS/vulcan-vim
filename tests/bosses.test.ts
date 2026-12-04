@@ -29,6 +29,20 @@ function run(id: string, pressed: readonly string[]) {
   return { session, events };
 }
 
+const STRETCH_PARS = [
+  'jtbjj',
+  'jj$j',
+  'jf_;;;',
+  'jj$jFc',
+  'j$Tmj',
+  'jft;;fs',
+  'jj$Fyj',
+  'jfr;;j',
+  '^jjF_;;',
+  'jj$jjFd',
+  'jfd;;;l',
+];
+
 describe('3.9 The Fall', () => {
   it('changes the board while the player moves', () => {
     const { events } = run('3.9', ['l', 'l', 'l']);
@@ -44,11 +58,40 @@ describe('3.9 The Fall', () => {
     expect(session.keystrokes).toBe(40);
   });
 
-  it('is cleared by jumping off the left edge, down and back to the exit', () => {
+  it('leads into the next stretch after jumping off the left edge, down and back to the exit', () => {
     const { session, events } = run('3.9', [...'$jjjFb']);
 
     expect(events.some((event) => event.type === 'caught')).toBe(false);
-    expect(session.status).toBe('complete');
+    expect(events).toContainEqual({ type: 'roomChanged', room: 1 });
+    expect(session.status).toBe('playing');
+  });
+
+  it('has eleven stretches and completes only on the last one', () => {
+    const { session, events } = run('3.9', [...'jtbjj']);
+
+    expect(session.rooms).toHaveLength(11);
+    expect(session.room).toBe(1);
+    expect(events.filter((event) => event.type === 'completed')).toEqual([]);
+  });
+
+  it.each(STRETCH_PARS.slice(1).map((_, i) => i + 1))(
+    'catches a player who only walks in stretch %i',
+    (room) => {
+      const entry = STRETCH_PARS.slice(0, room).join('');
+      const { session, events } = run('3.9', [
+        ...entry,
+        ...Array(60).fill('l'),
+      ]);
+
+      expect(events.some((event) => event.type === 'caught')).toBe(true);
+      expect(session.status).toBe('playing');
+    },
+  );
+
+  it('splits the par into one solution per stretch', () => {
+    const level = joined.find((candidate) => candidate.id === '3.9');
+
+    expect(STRETCH_PARS.join('')).toBe(level?.par);
   });
 
   it('never gets a wall in the NPC row', () => {
