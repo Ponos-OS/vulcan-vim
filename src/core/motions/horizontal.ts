@@ -9,9 +9,12 @@ export const left: Motion = {
 };
 
 export const right: Motion = {
-  run: ({ lines, cursor, count }) => ({
+  run: ({ lines, cursor, count, forOperator }) => ({
     row: cursor.row,
-    col: Math.min(cursor.col + count, lastCol(lines, cursor.row)),
+    col: Math.min(
+      cursor.col + count,
+      forOperator ? lineLength(lines, cursor.row) : lastCol(lines, cursor.row),
+    ),
   }),
 };
 

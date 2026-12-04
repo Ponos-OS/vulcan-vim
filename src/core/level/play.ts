@@ -1,5 +1,11 @@
 import { createState, step } from '../engine.ts';
-import { applyEdits, isBlocked, type Board } from './board.ts';
+import {
+  applyEdits,
+  diffCells,
+  isBlocked,
+  withWalls,
+  type Board,
+} from './board.ts';
 import type { Key, Position } from '../types.ts';
 import { GOAL_RULES } from './goals/index.ts';
 import type { GoalProgress } from './goals/types.ts';
@@ -33,7 +39,7 @@ function enterRoom(
   const { text, markers } = base.rooms[room] as LevelSession['rooms'][number];
   const layout = parseLayout({ markers });
   const rule = goalRule(base.level);
-  const goal = rule.start(layout, base.level.goal);
+  const goal = rule.start(layout, base.level.goal, text);
   const opened = applyEdits(
     createState(text, { cursor: layout.start, blocked: layout.walls }),
     layout,
@@ -57,21 +63,26 @@ export function play(session: LevelSession, key: Key): LevelPlayResult {
   const rule = goalRule(session.level);
   const stepped = step(session.engine, key, session.rules);
   const keystrokes = session.keystrokes + 1;
+  const edited = diffCells(session.engine.lines, stepped.state.lines);
+  const layout =
+    stepped.state.blocked === session.engine.blocked
+      ? session.layout
+      : withWalls(stepped.state, session.layout);
   const updated = rule.update(session.goal, {
-    layout: session.layout,
+    layout,
     lines: stepped.state.lines,
     cursor: stepped.state.cursor,
     keystrokes,
     engineEvents: stepped.events,
   });
   const board = withCursor(
-    applyEdits(stepped.state, session.layout, updated.edits),
+    applyEdits(stepped.state, layout, updated.edits),
     updated.cursor,
   );
   const events: LevelEvent[] = [
     ...stepped.events,
     ...updated.events,
-    ...shiftedEvents(board),
+    ...shiftedEvents(board, edited),
   ];
   const counted = { ...session, keystrokes };
 
@@ -145,10 +156,12 @@ function withCursor(board: Board, cursor: Position | undefined): Board {
   };
 }
 
-function shiftedEvents(board: Board): LevelEvent[] {
-  return board.changed.length > 0
-    ? [{ type: 'shifted', cells: board.changed }]
-    : [];
+function shiftedEvents(
+  board: Board,
+  edited: readonly Position[] = [],
+): LevelEvent[] {
+  const cells = [...edited, ...board.changed];
+  return cells.length > 0 ? [{ type: 'shifted', cells }] : [];
 }
 
 function isCaught(events: readonly LevelEvent[], board: Board): boolean {

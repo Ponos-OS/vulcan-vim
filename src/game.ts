@@ -99,6 +99,18 @@ export interface GameDeps {
   wake(): void;
 }
 
+function stageText({ engine, rooms, room }: LevelSession): string[] {
+  const { text } = rooms[room] as Room;
+  const cols = Math.max(...text.map((line) => line.length), 0);
+  const padded = engine.lines.map((line, row) =>
+    row === 0 ? line.padEnd(cols) : line,
+  );
+  return [
+    ...padded,
+    ...Array<string>(Math.max(text.length - padded.length, 0)).fill(''),
+  ];
+}
+
 function parKeystrokes(par: string): number {
   const keys = parseKeys(par);
   return keys.ok ? keys.value.length : 0;
@@ -161,7 +173,7 @@ export function createGame(deps: GameDeps): Game {
 
   function redrawBoard(): void {
     renderer.setLevel(
-      { text: session.engine.lines },
+      { text: stageText(session) },
       session.layout,
       session.level.backdrop,
       session.level.introduces,

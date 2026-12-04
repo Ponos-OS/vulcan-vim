@@ -148,3 +148,57 @@ describe('rooms', () => {
     expect(session.keystrokes).toBe(3);
   });
 });
+
+describe('editing the board', () => {
+  const editing = new Set(['h', 'j', 'k', 'l', 'x', 'd', 'dd']);
+
+  function edit(text: string[], markers: string[], pressed: readonly string[]) {
+    let session = startLevel(
+      {
+        id: '4.1',
+        name: 'Test',
+        type: 'puzzle',
+        introduces: [],
+        text,
+        markers,
+        goal: { kind: 'clear', glitch: '%' },
+        par: 'x',
+      },
+      editing,
+    );
+    const events: LevelEvent[] = [];
+    for (const key of pressed) {
+      const result = play(session, key);
+      session = result.session;
+      events.push(...result.events);
+    }
+    return { session, events };
+  }
+
+  it('tells the renderer which cells an edit changed', () => {
+    const { events } = edit(['a%b', 'ccc'], ['@  ', '   '], ['l', 'x']);
+
+    expect(events.filter((event) => event.type === 'shifted')).toEqual([
+      {
+        type: 'shifted',
+        cells: [
+          { row: 0, col: 1 },
+          { row: 0, col: 2 },
+        ],
+      },
+    ]);
+  });
+
+  it('keeps the walls with their lines when a line above is deleted', () => {
+    const { session } = edit(['%', 'ab', 'cd'], ['@ ', '  ', ' #'], ['d', 'd']);
+
+    expect(session.engine.lines).toEqual(['ab', 'cd']);
+    expect(session.layout.walls).toEqual([{ row: 1, col: 1 }]);
+  });
+
+  it('does not report a shift for a key that changed nothing', () => {
+    const { events } = edit(['a%'], ['@ '], ['l']);
+
+    expect(events.some((event) => event.type === 'shifted')).toBe(false);
+  });
+});

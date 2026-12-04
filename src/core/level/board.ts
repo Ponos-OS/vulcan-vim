@@ -44,6 +44,34 @@ export function applyEdits(
   };
 }
 
+export function diffCells(
+  before: readonly string[],
+  after: readonly string[],
+): Position[] {
+  const cells: Position[] = [];
+  const rows = Math.max(before.length, after.length);
+  for (let row = 0; row < rows; row++) {
+    const [was, is] = [before[row] ?? '', after[row] ?? ''];
+    if (was === is) {
+      continue;
+    }
+    const cols = Math.max(was.length, is.length);
+    for (let col = 0; col < cols; col++) {
+      if (was[col] !== is[col]) {
+        cells.push({ row, col });
+      }
+    }
+  }
+  return cells;
+}
+
+export function withWalls(
+  engine: EngineState,
+  layout: LevelLayout,
+): LevelLayout {
+  return { ...layout, walls: [...engine.blocked].map(parseCellKey) };
+}
+
 export function isBlocked(engine: EngineState): boolean {
   return engine.blocked.has(cellKey(engine.cursor.row, engine.cursor.col));
 }

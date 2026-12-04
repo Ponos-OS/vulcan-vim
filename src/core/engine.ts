@@ -1,24 +1,40 @@
-import { cellKey, clampToLine, lastCol } from './buffer.ts';
+import { cellKey, clampToLine, lastCol, lineLength } from './buffer.ts';
 import {
   COUNT_DIGITS,
   FIND_COMMANDS,
+  INCLUSIVE_MOTIONS,
   MOTIONS,
   REPEAT_FIND_COMMANDS,
 } from './commands.ts';
+import { firstNonBlankCol, recordChange, redo, undo } from './history.ts';
 import { findInLine, reverseKind } from './motions/find.ts';
 import type { Motion } from './motions/types.ts';
+import {
+  charRange,
+  deleteRange,
+  lineRange,
+  touchesBlocked,
+  type Deleted,
+  type Range,
+} from './operators/delete.ts';
 import type {
   EngineEvent,
   EngineState,
   FindKind,
   FindSearch,
   Key,
+  Pending,
   Position,
   Rules,
   StepResult,
 } from './types.ts';
 
 const MAX_COUNT = 99999;
+const PLAIN_EDITS: readonly Key[] = ['x', 'u', 'Ctrl-r', '.'];
+
+interface Outcome extends StepResult {
+  readonly edited?: boolean;
+}
 
 export interface StateOptions {
   readonly cursor?: Position;
@@ -40,20 +56,41 @@ export function createState(
     mode: 'normal',
     pending: {},
     lastFind: undefined,
+    lastChange: undefined,
+    history: { undo: [], redo: [] },
   };
 }
 
 export function step(state: EngineState, key: Key, rules: Rules): StepResult {
+  const keys = [...(state.pending.keys ?? []), key];
+  const { edited, ...result } = dispatch(state, key, rules);
+  if (edited) {
+    return { ...result, state: { ...result.state, lastChange: keys } };
+  }
+  if (isPending(result.state.pending)) {
+    const pending = { ...result.state.pending, keys };
+    return { ...result, state: { ...result.state, pending } };
+  }
+  return result;
+}
+
+function isPending({ count, awaiting, operator }: Pending): boolean {
+  return (
+    count !== undefined || awaiting !== undefined || operator !== undefined
+  );
+}
+
+function dispatch(state: EngineState, key: Key, rules: Rules): Outcome {
   if (key === 'Esc') {
     return { state: clearPending(state), events: [] };
   }
 
-  const { awaiting } = state.pending;
+  const { awaiting, operator } = state.pending;
   if (awaiting === 'g') {
     return runMotionCommand(state, `g${key}`, rules);
   }
   if (awaiting) {
-    return runFind(state, awaiting, key);
+    return runFind(state, awaiting, key, rules);
   }
 
   if (isCountDigit(key, state)) {
@@ -67,6 +104,14 @@ export function step(state: EngineState, key: Key, rules: Rules): StepResult {
   }
   if (isRepeatFind(key)) {
     return runRepeatFind(state, key, rules);
+  }
+  if (key === 'd') {
+    return operator ? deleteLines(state, rules) : startDelete(state, rules);
+  }
+  if (PLAIN_EDITS.includes(key)) {
+    return operator
+      ? reject(state, { type: 'invalid', key })
+      : runPlainEdit(state, key, rules);
   }
   return runMotionCommand(state, key, rules);
 }
@@ -82,7 +127,7 @@ function awaitKey(state: EngineState, awaiting: 'g' | FindKind): StepResult {
   };
 }
 
-function reject(state: EngineState, event: EngineEvent): StepResult {
+function reject(state: EngineState, event: EngineEvent): Outcome {
   return { state: clearPending(state), events: [event] };
 }
 
@@ -126,22 +171,33 @@ function startFind(
   return awaitKey(state, key);
 }
 
-function runFind(state: EngineState, kind: FindKind, char: Key): StepResult {
+function runFind(
+  state: EngineState,
+  kind: FindKind,
+  char: Key,
+  rules: Rules,
+): Outcome {
   if (char.length !== 1) {
     return reject(state, { type: 'invalid', key: char });
   }
   const search: FindSearch = { kind, char };
-  const count = state.pending.count ?? 1;
+  const count = findCount(state);
   const line = state.lines[state.cursor.row] ?? '';
   const col = findInLine(line, state.cursor.col, search, count, false);
-  return finishHorizontal({ ...state, lastFind: search }, col);
+  return finishHorizontal({ ...state, lastFind: search }, col, search, rules);
+}
+
+function findCount(state: EngineState): number {
+  return state.pending.operator
+    ? (state.pending.operatorCount ?? 1) * (state.pending.count ?? 1)
+    : (state.pending.count ?? 1);
 }
 
 function runRepeatFind(
   state: EngineState,
   key: ';' | ',',
   rules: Rules,
-): StepResult {
+): Outcome {
   if (!rules.allowedKeys.has(key)) {
     return reject(state, { type: 'locked', key });
   }
@@ -153,16 +209,31 @@ function runRepeatFind(
     key === ';'
       ? lastFind
       : { kind: reverseKind(lastFind.kind), char: lastFind.char };
-  const count = state.pending.count ?? 1;
+  const count = findCount(state);
   const line = state.lines[state.cursor.row] ?? '';
   const col = findInLine(line, state.cursor.col, search, count, true);
-  return finishHorizontal(state, col);
+  return finishHorizontal(state, col, search, rules);
 }
 
 function finishHorizontal(
   state: EngineState,
   col: number | undefined,
-): StepResult {
+  { kind }: FindSearch,
+  rules: Rules,
+): Outcome {
+  if (state.pending.operator) {
+    if (col === undefined) {
+      return reject(state, { type: 'bumped', at: state.cursor });
+    }
+    const target = { row: state.cursor.row, col };
+    const inclusive = kind === 'f' || kind === 't';
+    return operateWithMotion(
+      state,
+      { run: () => target },
+      { inclusive },
+      rules,
+    );
+  }
   const target =
     col === undefined ? state.cursor : { row: state.cursor.row, col };
   return applyTarget(state, { run: () => target });
@@ -172,7 +243,7 @@ function runMotionCommand(
   state: EngineState,
   command: Key,
   rules: Rules,
-): StepResult {
+): Outcome {
   const motion = MOTIONS[command];
   if (!motion) {
     return reject(state, { type: 'invalid', key: command });
@@ -180,7 +251,181 @@ function runMotionCommand(
   if (!rules.allowedKeys.has(command)) {
     return reject(state, { type: 'locked', key: command });
   }
+  if (state.pending.operator) {
+    return operateWithMotion(
+      state,
+      motion,
+      {
+        inclusive: INCLUSIVE_MOTIONS.has(command),
+        failsInPlace: command.startsWith('g'),
+      },
+      rules,
+    );
+  }
   return applyTarget(state, motion);
+}
+
+function startDelete(state: EngineState, rules: Rules): StepResult {
+  if (!rules.allowedKeys.has('d') && !rules.allowedKeys.has('dd')) {
+    return reject(state, { type: 'locked', key: 'd' });
+  }
+  const operatorCount = state.pending.count;
+  return {
+    state: { ...state, pending: { operator: 'd', operatorCount } },
+    events: [],
+  };
+}
+
+function deleteLines(state: EngineState, rules: Rules): Outcome {
+  if (!rules.allowedKeys.has('d') && !rules.allowedKeys.has('dd')) {
+    return reject(state, { type: 'locked', key: 'dd' });
+  }
+  const count = findCount(state);
+  const { row } = state.cursor;
+  const lastRow = state.lines.length - 1;
+  if (count > 1 && row === lastRow) {
+    return reject(state, { type: 'bumped', at: state.cursor });
+  }
+  const last = Math.min(row + count - 1, lastRow);
+  return applyDelete(state, lineRange(row, last));
+}
+
+function operateWithMotion(
+  state: EngineState,
+  motion: Motion,
+  { inclusive, failsInPlace }: { inclusive: boolean; failsInPlace?: boolean },
+  rules: Rules,
+): Outcome {
+  if (!rules.allowedKeys.has('d')) {
+    return reject(state, { type: 'locked', key: 'd' });
+  }
+  const { lines, cursor, wantedCol } = state;
+  const reached = motion.run({
+    lines,
+    cursor,
+    wantedCol,
+    count: findCount(state),
+    forOperator: true,
+  });
+  const row = Math.min(Math.max(reached.row, 0), lines.length - 1);
+  if (motion.vertical) {
+    return applyDelete(
+      state,
+      row === cursor.row ? undefined : lineRange(cursor.row, row),
+    );
+  }
+  const col = Math.min(Math.max(reached.col, 0), lineLength(lines, row));
+  const stayed = row === cursor.row && col === cursor.col;
+  if (stayed && failsInPlace) {
+    return reject(state, { type: 'bumped', at: cursor });
+  }
+  return applyDelete(state, charRange(lines, cursor, { row, col }, inclusive));
+}
+
+function runPlainEdit(state: EngineState, key: Key, rules: Rules): Outcome {
+  if (!rules.allowedKeys.has(key)) {
+    return reject(state, { type: 'locked', key });
+  }
+  if (key === 'x') {
+    return deleteChars(state);
+  }
+  if (key === '.') {
+    return repeatChange(state, rules);
+  }
+  return key === 'u'
+    ? travel(state, undo, 'undo')
+    : travel(state, redo, 'redo');
+}
+
+function deleteChars(state: EngineState): Outcome {
+  const { row, col } = state.cursor;
+  const to = {
+    row,
+    col: Math.min(
+      col + (state.pending.count ?? 1),
+      lineLength(state.lines, row),
+    ),
+  };
+  const range: Range | undefined =
+    to.col > col ? { kind: 'chars', from: state.cursor, to } : undefined;
+  return applyDelete(state, range);
+}
+
+function applyDelete(state: EngineState, range: Range | undefined): Outcome {
+  if (!range || touchesBlocked(state.blocked, state.lines, range)) {
+    return reject(state, { type: 'bumped', at: state.cursor });
+  }
+  const deleted = deleteRange(state.lines, state.blocked, range);
+  const cursor = clampToLine(deleted.lines, afterDelete(state, range, deleted));
+  const next: EngineState = {
+    ...state,
+    lines: deleted.lines,
+    blocked: deleted.blocked,
+    cursor,
+    wantedCol: cursor.col,
+    pending: {},
+    history: recordChange(state),
+  };
+  return {
+    state: next,
+    events: editEvents(state.cursor, cursor, 'edit'),
+    edited: true,
+  };
+}
+
+function afterDelete(
+  state: EngineState,
+  range: Range,
+  deleted: Deleted,
+): Position {
+  if (range.kind === 'chars') {
+    return deleted.cursor;
+  }
+  const row = Math.min(deleted.cursor.row, deleted.lines.length - 1);
+  return {
+    row,
+    col: range.toIndent
+      ? firstNonBlankCol(deleted.lines, row)
+      : state.wantedCol,
+  };
+}
+
+function travel(
+  state: EngineState,
+  move: (state: EngineState) => EngineState | undefined,
+  by: 'undo' | 'redo',
+): Outcome {
+  const next = move(state);
+  if (!next) {
+    return reject(state, { type: 'bumped', at: state.cursor });
+  }
+  return { state: next, events: editEvents(state.cursor, next.cursor, by) };
+}
+
+function repeatChange(state: EngineState, rules: Rules): Outcome {
+  if (!state.lastChange) {
+    return reject(state, { type: 'invalid', key: '.' });
+  }
+  let current = clearPending(state);
+  const events: EngineEvent[] = [];
+  for (const key of state.lastChange) {
+    const result = step(current, key, rules);
+    current = result.state;
+    events.push(...result.events);
+  }
+  return { state: current, events };
+}
+
+function editEvents(
+  from: Position,
+  to: Position,
+  by: 'edit' | 'undo' | 'redo',
+): EngineEvent[] {
+  const events: EngineEvent[] = [{ type: 'changed', by }];
+  if (from.row !== to.row || from.col !== to.col) {
+    events.push({ type: 'moved', from, to });
+  }
+  return events;
 }
 
 function applyTarget(state: EngineState, motion: Motion): StepResult {

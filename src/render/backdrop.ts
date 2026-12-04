@@ -30,10 +30,19 @@ const VENUS: Backdrop = {
   embers: '#f0dc94',
 };
 
+const EARTH: Backdrop = {
+  surface: '#101c1c',
+  skyTop: '#0f2f4a',
+  skyBottom: '#0d1413',
+  glow: '#4a9fd8',
+  embers: '#b8e0f5',
+};
+
 const BACKDROPS: Readonly<Record<string, Backdrop>> = {
   sun: SUN,
   mercury: MERCURY,
   venus: VENUS,
+  earth: EARTH,
 };
 
 export function isBackdropName(name: string): boolean {

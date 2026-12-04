@@ -42,7 +42,7 @@ export interface GoalRule {
     data: GoalData,
     text?: readonly string[],
   ): string[];
-  start(layout: LevelLayout, data: GoalData): unknown;
+  start(layout: LevelLayout, data: GoalData, text?: readonly string[]): unknown;
   opening?(goal: unknown, lines: readonly string[]): readonly BoardEdit[];
   update(goal: unknown, context: GoalContext): GoalResult<unknown>;
   isComplete(goal: unknown, layout: LevelLayout): boolean;
@@ -59,7 +59,7 @@ export interface TypedGoalRule<State> {
     data: GoalData,
     text?: readonly string[],
   ): string[];
-  start(layout: LevelLayout, data: GoalData): State;
+  start(layout: LevelLayout, data: GoalData, text?: readonly string[]): State;
   opening?(goal: State, lines: readonly string[]): readonly BoardEdit[];
   update(goal: State, context: GoalContext): GoalResult<State>;
   isComplete(goal: State, layout: LevelLayout): boolean;

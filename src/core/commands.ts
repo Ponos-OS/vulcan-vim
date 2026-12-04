@@ -51,9 +51,20 @@ export const COUNT_DIGITS = [
   '9',
 ] as const;
 
+export const INCLUSIVE_MOTIONS: ReadonlySet<Key> = new Set([
+  'e',
+  'E',
+  'ge',
+  'gE',
+  '$',
+]);
+
+export const EDIT_COMMANDS = ['x', 'd', 'dd', 'u', 'Ctrl-r', '.'] as const;
+
 export const SUPPORTED_COMMANDS: ReadonlySet<Key> = new Set([
   ...Object.keys(MOTIONS),
   ...FIND_COMMANDS,
   ...REPEAT_FIND_COMMANDS,
   ...COUNT_DIGITS,
+  ...EDIT_COMMANDS,
 ]);

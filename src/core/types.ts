@@ -17,6 +17,20 @@ export interface FindSearch {
 export interface Pending {
   readonly count?: number;
   readonly awaiting?: 'g' | FindKind;
+  readonly operator?: 'd';
+  readonly operatorCount?: number;
+  readonly keys?: readonly Key[];
+}
+
+export interface Snapshot {
+  readonly lines: readonly string[];
+  readonly cursor: Position;
+  readonly blocked: ReadonlySet<string>;
+}
+
+export interface History {
+  readonly undo: readonly Snapshot[];
+  readonly redo: readonly Snapshot[];
 }
 
 export interface EngineState {
@@ -27,6 +41,8 @@ export interface EngineState {
   readonly mode: Mode;
   readonly pending: Pending;
   readonly lastFind: FindSearch | undefined;
+  readonly lastChange: readonly Key[] | undefined;
+  readonly history: History;
 }
 
 export interface Rules {
@@ -36,6 +52,7 @@ export interface Rules {
 export type EngineEvent =
   | { readonly type: 'moved'; readonly from: Position; readonly to: Position }
   | { readonly type: 'bumped'; readonly at: Position }
+  | { readonly type: 'changed'; readonly by: 'edit' | 'undo' | 'redo' }
   | { readonly type: 'locked'; readonly key: Key }
   | { readonly type: 'invalid'; readonly key: Key };
 

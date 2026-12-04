@@ -1,0 +1,324 @@
+{
+  "worldNumber": 4,
+  "name": "Earth",
+  "backdrop": "earth",
+  "levels": [
+    {
+      "id": "4.1",
+      "name": "Loose Scrap",
+      "type": "intro",
+      "introduces": ["x"],
+      "text": [
+        "                                ",
+        "the o%ld ha%rbour lies in r%uins",
+        "scr%ap and ro%pe cover the pi%er",
+        "a si%ngle bo%at still floats her%e"
+      ],
+      "markers": [
+        "S                               ",
+        "@                               ",
+        "                                ",
+        "                                  "
+      ],
+      "legend": {
+        "S": {
+          "name": "Dock Scribe",
+          "lines": [
+            "The Glitch left loose scrap all over the old harbour. Every red % is one cell of it.",
+            "x deletes the character under the cursor. Walk to a scrap and press x. f% jumps to the next one on the line."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "f%x;x;xj;x,x,xjlx;x;x"
+    },
+    {
+      "id": "4.2",
+      "name": "Whole Lines",
+      "type": "intro",
+      "introduces": ["dd"],
+      "lock": ["x"],
+      "text": [
+        "                            ",
+        "the road is clear up to here",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "a garden grows beside the wall",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "and the river runs on below",
+        "%%%%%%%%%%%%%%%%%%%%%",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%"
+      ],
+      "markers": [
+        "S                           ",
+        "@                           ",
+        "                            ",
+        "                         ",
+        "                              ",
+        "                              ",
+        "                           ",
+        "                     ",
+        "                          "
+      ],
+      "legend": {
+        "S": {
+          "name": "Road Scribe",
+          "lines": [
+            "Whole lines of rubble block the road. Pressing x on every cell would take all day.",
+            "dd deletes the whole line under the cursor. Stand on a red line and press dd."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "jddddjddjdddd"
+    },
+    {
+      "id": "4.3",
+      "name": "Oops",
+      "type": "intro",
+      "introduces": ["u", "Ctrl-r"],
+      "text": [
+        "                             ",
+        "a gem sleeps under the rubble",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "a second gem hides below it",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%"
+      ],
+      "markers": [
+        "S                            ",
+        "@                            ",
+        "                             ",
+        "                           ",
+        "                             "
+      ],
+      "legend": {
+        "S": {
+          "name": "Careful Scribe",
+          "lines": [
+            "Mind the gems. A wrong dd can take one with it, and the way only opens while both stay.",
+            "u undoes the last change and Ctrl-r redoes it. Clear the rubble, then show me both."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%", "needs": ["undo", "redo"] },
+      "par": "jddjddu<C-r>"
+    },
+    {
+      "id": "4.4",
+      "name": "Delete With Motion",
+      "type": "intro",
+      "introduces": ["d"],
+      "lock": ["x"],
+      "text": [
+        "                               ",
+        "the harbour %%%% is quiet today",
+        "waves roll in from the west%%%%%%%%",
+        "salt%%%%, pepper%%%, and oil",
+        "%%%%%% the sky is wide"
+      ],
+      "markers": [
+        "S                              ",
+        "@                              ",
+        "                                   ",
+        "                            ",
+        "                      "
+      ],
+      "legend": {
+        "S": {
+          "name": "Tide Scribe",
+          "lines": [
+            "d waits for a motion and deletes everything it covers. dw removes a word, d$ the rest of the line.",
+            "dt, deletes up to a comma and leaves the comma. Aim with f%, then pick the delete that takes only the scrap."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "f%dwj;dwEdbEdbj0dw"
+    },
+    {
+      "id": "4.5",
+      "name": "Junk Pile",
+      "type": "practice",
+      "introduces": [],
+      "text": [
+        "                          ",
+        "the pile starts at the top",
+        "%%%%%%%%%%%%%%%%%%%%",
+        "the o%ld pump%%%% stands",
+        "salt%%%, rust%%%, and oil%%%%%",
+        "%%%%%%%%%%%%%%%%%%%%%%",
+        "%%%% wires %%%% and %%%% pipes",
+        "cr%ack in the gl%ass and ste%el",
+        "the end of the line%%%%%%",
+        "%%%%%%%%%%%%%%%%"
+      ],
+      "markers": [
+        "S                         ",
+        "@                         ",
+        "                    ",
+        "                        ",
+        "                              ",
+        "                      ",
+        "                              ",
+        "                               ",
+        "                         ",
+        "                "
+      ],
+      "legend": {
+        "S": {
+          "name": "Pile Scribe",
+          "lines": [
+            "Fifteen pieces of scrap, and no two of them want the same delete.",
+            "Look at each one: a single cell, a word, a tail, a whole line. Pick the shortest delete for it."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "jddf%x;dejjddhdwwdw0dwdbF,db;dbhjjdhf%x;xjdebdw"
+    },
+    {
+      "id": "4.6",
+      "name": "The Dot",
+      "type": "intro",
+      "introduces": ["."],
+      "text": [
+        "                                ",
+        "the same scrap keeps coming back",
+        "rust%%%, dust%%%, ash%%%, mud%%%, and oil",
+        "sand%%%, silt%%%, clay%%%, grit%%%, and mud",
+        "bolt%%%, nail%%%, pipe%%%, wire%%%, and tin"
+      ],
+      "markers": [
+        "S                               ",
+        "@                               ",
+        "                                         ",
+        "                                           ",
+        "                                           "
+      ],
+      "legend": {
+        "S": {
+          "name": "Echo Scribe",
+          "lines": [
+            "The same scrap again and again. Do not repeat yourself.",
+            ". repeats the last change. Delete one piece, jump to the next with f%, then press ."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "jEdbE.E.E.jE.E.T%.;.je.E.E.E."
+    },
+    {
+      "id": "4.7",
+      "name": "Careful Cleanup",
+      "type": "puzzle",
+      "introduces": [],
+      "text": [
+        "                                ",
+        "the gem%%%% sits by the old gate",
+        "%%gold lies under the dust",
+        "a ru%%by hides in the stone",
+        "an opal%%%%%%%%%%%%%%%%%%%%",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "the pearl waits at the end"
+      ],
+      "markers": [
+        "S                               ",
+        "@                               ",
+        "                          ",
+        "                           ",
+        "                           ",
+        "                          ",
+        "                          "
+      ],
+      "legend": {
+        "S": {
+          "name": "Treasure Scribe",
+          "lines": [
+            "The Glitch is stuck to the treasure. Delete the scrap and keep every gem, coin and pearl.",
+            "A careless dw eats the treasure with it. If you take something by mistake, u gives it back."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "jdwjf%.jw.w.kkkk;de"
+    },
+    {
+      "id": "4.8",
+      "name": "Scrap and Clouds",
+      "type": "review",
+      "introduces": [],
+      "lock": ["l", "h"],
+      "text": [
+        "                                                   ",
+        "clouds %%%% drift above the ru%ins of the old c%ity",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "the sca%rp piles up, %%%%%%, wherever the wind blows%%%%",
+        "tall to%wers lean over the street%%%%%%%%",
+        "nothing %%%% moves here, but the cl%ouds keep going"
+      ],
+      "markers": [
+        "S                                                  ",
+        "@                                                  ",
+        "                                                  ",
+        "                                                        ",
+        "                                         ",
+        "                                                   "
+      ],
+      "legend": {
+        "S": {
+          "name": "Cloud Scribe",
+          "lines": [
+            "The old keys still count. h and l are locked here, so jump with w, e, f, 0 and $ instead.",
+            "Clear every piece of scrap, and pick the shortest delete for each."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "jddjdbF,.F%xjxjde,x0dbkk.,xT%db"
+    },
+    {
+      "id": "4.9",
+      "name": "Demolition Run",
+      "type": "gauntlet",
+      "introduces": [],
+      "timed": true,
+      "text": [
+        "                                                  ",
+        "the last wall stands between the ruins and the sea",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "br%ick and st%one and %%%%%% mortar, all tumbling down",
+        "planks%%%, beams%%%, boards%%%, posts%%%, and nails",
+        "%%%% the roof is gone, the floor is gone%%%%%%%%",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "gr%ass grows thr%ough the cr%acks of the gl%ass",
+        "wire%%%, pipe%%%, cable%%%, and chain",
+        "%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+        "the sea is calm beyond the wall%%%%"
+      ],
+      "markers": [
+        "S                                                 ",
+        "@                                                 ",
+        "                                                  ",
+        "                                                      ",
+        "                                                   ",
+        "                                                ",
+        "                               ",
+        "                                               ",
+        "                                     ",
+        "                            ",
+        "                                   "
+      ],
+      "legend": {
+        "S": {
+          "name": "Wrecking Scribe",
+          "lines": [
+            "Everything left standing has to come down, and the clock is running.",
+            "Use every delete you know. Fewer keys and less time both count."
+          ]
+        }
+      },
+      "goal": { "kind": "clear", "glitch": "%" },
+      "par": "jddwxf%x;dwhjdbE.E.T%.hj.j.jddbdh;.;.f%xjjddbdwkgedbgE.gE."
+    }
+  ]
+}

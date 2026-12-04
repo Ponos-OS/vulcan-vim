@@ -33,6 +33,9 @@ function commandsIn(keys: readonly string[]): string[] {
       i++;
     } else if (key === 'g') {
       commands.push(`g${keys[++i]}`);
+    } else if (key === 'd' && keys[i + 1] === 'd') {
+      commands.push('dd');
+      i++;
     } else {
       commands.push(key);
     }

@@ -13,6 +13,11 @@ describe('backdropFor', () => {
     expect(backdropFor('venus').glow).toBe('#e8c96a');
   });
 
+  it('gives Earth a blue sky', () => {
+    expect(backdropFor('earth')).not.toBe(backdropFor('venus'));
+    expect(backdropFor('earth').glow).toBe('#4a9fd8');
+  });
+
   it('falls back to the Sun when the name is unknown or missing', () => {
     expect(backdropFor('pluto')).toBe(backdropFor('sun'));
     expect(backdropFor(undefined)).toBe(backdropFor('sun'));
@@ -22,6 +27,7 @@ describe('backdropFor', () => {
 describe('isBackdropName', () => {
   it('knows the backdrops that exist', () => {
     expect(isBackdropName('mercury')).toBe(true);
+    expect(isBackdropName('earth')).toBe(true);
     expect(isBackdropName('pluto')).toBe(false);
   });
 });

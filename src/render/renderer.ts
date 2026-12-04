@@ -296,7 +296,7 @@ export function createRenderer(options: {
     }
 
     for (const hazard of frame.hazards) {
-      glyph(ctx, g, 'danger', '!', ...at(hazard.x, hazard.y));
+      mark(g, 'danger', '!', { row: hazard.y, col: hazard.x }, text);
     }
 
     drawPops(frame.pops, g);

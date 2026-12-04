@@ -601,3 +601,72 @@ describe('game with a changing board', () => {
     expect(drawn.at(-1)).toEqual({ text: 'abcde|fghij', walls: 0 });
   });
 });
+
+describe('editing in the game', () => {
+  function editingGame() {
+    const stages: string[][] = [];
+    const animator = createAnimator({ reducedMotion: false });
+    const game = createGame({
+      levels: [
+        {
+          id: '4.1',
+          name: 'Test',
+          type: 'intro',
+          introduces: ['j', 'x', 'dd'],
+          text: ['abcdef', '%%%', 'gh%'],
+          markers: ['@     ', '   ', '   '],
+          goal: { kind: 'clear', glitch: '%' },
+          par: 'jddjx',
+        },
+      ],
+      animator,
+      renderer: { setLevel: (room) => stages.push([...room.text]) },
+      listener: {
+        levelStarted: () => {},
+        levelCompleted: () => {},
+        changed: () => {},
+      },
+      now: () => 0,
+      later: () => {},
+      wake: () => {},
+    });
+    return { game, animator, stages };
+  }
+
+  it('redraws the board after an edit and keeps its size', () => {
+    const { game, stages } = editingGame();
+
+    game.handleKey('j', 0);
+    game.handleKey('d', 0);
+    game.handleKey('d', 0);
+
+    expect(stages.at(-1)).toEqual(['abcdef', 'gh%', '']);
+  });
+
+  it('keeps the board as wide as it was when the longest line goes', () => {
+    const { game, stages } = editingGame();
+
+    game.handleKey('d', 0);
+    game.handleKey('d', 0);
+
+    expect(stages.at(-1)?.[0]).toHaveLength(6);
+  });
+
+  it('lists the glitch cells as hazards and glides the cursor after an edit', () => {
+    const { game, animator } = editingGame();
+
+    expect(game.hazards).toEqual([
+      { row: 1, col: 0 },
+      { row: 1, col: 1 },
+      { row: 1, col: 2 },
+      { row: 2, col: 2 },
+    ]);
+    game.handleKey('j', 0);
+    game.handleKey('d', 0);
+    game.handleKey('d', 0);
+    animator.update(10_000);
+
+    expect(animator.cursor).toEqual({ x: 0, y: 1 });
+    expect(game.hazards).toEqual([{ row: 1, col: 2 }]);
+  });
+});

@@ -8,6 +8,7 @@
     "pnpm-lock.yaml",
     "CHANGELOG.md",
     "LICENSE",
-    "tests/fixtures/motions.json"
+    "tests/fixtures/motions.json",
+    "tests/fixtures/edits.json"
   ]
 }

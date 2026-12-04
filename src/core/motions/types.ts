@@ -5,6 +5,7 @@ export interface MotionContext {
   readonly cursor: Position;
   readonly wantedCol: number;
   readonly count: number;
+  readonly forOperator?: boolean;
 }
 
 export interface Motion {

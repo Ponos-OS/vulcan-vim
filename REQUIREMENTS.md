@@ -715,3 +715,28 @@ The first level used to hand over `l` alone, on a board where the NPC could not 
 - The player name is an input in the HUD. Editing it only changes the name in memory; the Save button writes the name and the game state together (autosave on level changes writes them as well).
 - First visit: with no stored save, a welcome overlay with a large solar system opens and cannot be closed, and only the Sun is open. Nothing is written to storage until the Sun is picked, so a reload before that shows the welcome again. Returning players resume at their saved level.
 - The world backdrop and the overlays fade to transparent at their edges instead of ending in a rounded box.
+
+### World 4 content (Earth)
+
+Levels 4.1 to 4.9 of the World 4 table. The Boss (4.10 The Compactor) has its own piece. The hint opt-in from World 4 and Mastery are not part of it.
+
+#### Editing in the engine
+
+- New keys: `x`, `d` with a motion, `dd`, `u`, `Ctrl-r` and `.`. `d` alone unlocks only `dd`; `d` with a motion needs the key `d` in the allowed set, and the motion must be allowed too.
+- A delete takes the range of the motion the way Vim does: `e`, `E`, `ge`, `gE`, `$`, `f` and `t` include the end cell, the others do not. `dw` stops at the end of the line, and an exclusive motion that ends at column 0 of a later line ends on the previous line instead (as a whole-line delete when it starts in the indent). A delete that covers a blocked cell is refused with `bumped`. Deleting lines moves the blocked rows below them up; walls on a row do not move with text deleted on that row.
+- `dd` with a count on the last line does nothing. Counts are only usable once a level has introduced them.
+- Undo and redo keep one snapshot per command (text, cursor, blocked cells). `.` replays the keys of the last change and is not a change itself. Every successful change emits `changed` with `by` set to `edit`, `undo` or `redo`, and `moved` when the cursor moved.
+- `tests/fixtures/edits.json` is recorded from Neovim (`pnpm fixtures`) and the engine is tested against it. `.` with a count is not supported and is not recorded.
+
+#### The clear goal
+
+- `goal: { "kind": "clear", "glitch": "%", "needs": ["undo", "redo"] }`. The glitch cells are the cells of the text that hold the glitch character, drawn in the danger colour with their own character. `needs` is optional: the level only opens after those moves were used.
+- The level is complete when no glitch cell is left and the text without the glitch characters (runs of spaces collapsed, blank lines dropped) equals the starting text minus the glitch. Deleting a line that is not glitch blocks the goal until it is undone, and the spaces a `dw` takes along do not matter.
+- Goal rules may now read the starting text in `start`.
+- The renderer keeps the board the size of the room while lines are deleted.
+
+#### Levels
+
+- Earth has a blue backdrop. Texts keep a blank first line for the NPC and start the cursor under it. 4.2 and 4.4 lock `x`, 4.8 locks `h` and `l`.
+- 4.3 needs an undo and a redo. 4.5, 4.7 and 4.9 are the Practice, Puzzle and Gauntlet (timed) rooms.
+- Pars come from a greedy search of the real engine, one piece of glitch after another, so they are valid but not proven to be the global minimum.

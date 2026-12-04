@@ -1,4 +1,5 @@
 import { chase } from './chase.ts';
+import { clear } from './clear.ts';
 import { collect } from './collect.ts';
 import { fall } from './fall.ts';
 import { reach } from './reach.ts';
@@ -13,4 +14,5 @@ export const GOAL_RULES: Readonly<Record<string, GoalRule>> = {
   sequence,
   fall,
   splitter,
+  clear,
 };

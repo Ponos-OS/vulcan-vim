@@ -75,12 +75,18 @@ function forwardWord(context: MotionContext, bigWord: boolean): Position {
   for (let remaining = context.count; remaining > 0; remaining--) {
     const startClass = w.cls();
     const onLastLine = w.row === context.lines.length - 1;
+    const stopAtLineEnd = context.forOperator === true && remaining === 1;
     const moved = w.inc();
-    if (moved === END || (moved >= 1 && onLastLine)) {
+    if (moved === END || (moved >= 1 && (onLastLine || stopAtLineEnd))) {
       return w.position;
     }
     if (startClass !== 0) {
-      w.skip(startClass, true);
+      while (w.cls() === startClass) {
+        const step = w.inc();
+        if (step === END || (stopAtLineEnd && step >= 1)) {
+          return w.position;
+        }
+      }
     }
     while (w.cls() === 0) {
       if (w.onEmptyLine()) {

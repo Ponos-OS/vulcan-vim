@@ -223,3 +223,164 @@ describe('word motions', () => {
     expect(state.cursor).toEqual({ row: 1, col: 0 });
   });
 });
+
+describe('editing', () => {
+  function edit(lines: string[], keys: Key[], rules: Rules = everything) {
+    return play(lines, keys, { rules });
+  }
+
+  it('x deletes the character under the cursor and reports the change', () => {
+    const { state, events } = edit(['abc'], ['l', 'x']);
+
+    expect(state.lines).toEqual(['ac']);
+    expect(events).toContainEqual({ type: 'changed', by: 'edit' });
+  });
+
+  it('x does nothing on an empty line', () => {
+    const { state, events } = edit([''], ['x']);
+
+    expect(state.lines).toEqual(['']);
+    expect(events).toEqual([{ type: 'bumped', at: { row: 0, col: 0 } }]);
+  });
+
+  it('dd keeps the buffer non-empty when the last line goes', () => {
+    expect(edit(['only'], ['d', 'd']).state.lines).toEqual(['']);
+  });
+
+  it('d with a motion deletes what the motion covers', () => {
+    expect(edit(['foo bar baz'], ['d', 'w']).state.lines).toEqual(['bar baz']);
+    expect(edit(['foo, bar'], ['d', 't', ',']).state.lines).toEqual([', bar']);
+    expect(edit(['foo bar'], ['w', 'd', '$']).state.lines).toEqual(['foo ']);
+  });
+
+  it('esc cancels a pending operator', () => {
+    const { state } = edit(['abc'], ['d', 'Esc', 'l']);
+
+    expect(state.lines).toEqual(['abc']);
+    expect(state.cursor.col).toBe(1);
+  });
+
+  it('an operator followed by a key that is not a motion is invalid', () => {
+    const { events } = edit(['abc'], ['d', 'x']);
+
+    expect(events).toEqual([{ type: 'invalid', key: 'x' }]);
+  });
+
+  it('refuses to delete a blocked cell', () => {
+    const { state, events } = play(['abc'], ['x'], {
+      cursor: { row: 0, col: 1 },
+      blocked: [{ row: 0, col: 1 }],
+    });
+
+    expect(state.lines).toEqual(['abc']);
+    expect(events.at(-1)).toEqual({ type: 'bumped', at: { row: 0, col: 1 } });
+  });
+
+  it('moves the blocked rows up when lines above are deleted', () => {
+    const { state } = play(['a', 'b', 'c'], ['d', 'd'], {
+      blocked: [{ row: 2, col: 0 }],
+    });
+
+    expect([...state.blocked]).toEqual(['1,0']);
+  });
+
+  describe('locks', () => {
+    const only = (...keys: Key[]): Rules => ({ allowedKeys: new Set(keys) });
+
+    it('x needs x', () => {
+      const { events } = edit(['abc'], ['x'], only('l'));
+
+      expect(events).toEqual([{ type: 'locked', key: 'x' }]);
+    });
+
+    it('dd alone allows whole lines but not d with a motion', () => {
+      const rules = only('dd', 'w');
+
+      expect(edit(['a', 'b'], ['d', 'd'], rules).state.lines).toEqual(['b']);
+      const motion = edit(['a b'], ['d', 'w'], rules);
+      expect(motion.state.lines).toEqual(['a b']);
+      expect(motion.events).toEqual([{ type: 'locked', key: 'd' }]);
+    });
+
+    it('d needs the motion to be allowed too', () => {
+      const { events } = edit(['a b'], ['d', 'w'], only('d'));
+
+      expect(events).toEqual([{ type: 'locked', key: 'w' }]);
+    });
+
+    it('u, Ctrl-r and . need to be unlocked', () => {
+      const rules = only('x');
+      const keys = ['u', 'Ctrl-r', '.'];
+
+      expect(edit(['abc'], keys, rules).events).toEqual(
+        keys.map((key) => ({ type: 'locked', key })),
+      );
+    });
+  });
+
+  describe('undo and redo', () => {
+    it('u brings back the text and the cursor, Ctrl-r deletes it again', () => {
+      const undone = edit(['hello'], ['l', 'l', 'x', 'u']);
+      expect(undone.state.lines).toEqual(['hello']);
+      expect(undone.state.cursor.col).toBe(2);
+
+      const redone = edit(['hello'], ['l', 'l', 'x', 'u', 'Ctrl-r']);
+      expect(redone.state.lines).toEqual(['helo']);
+      expect(redone.events).toContainEqual({ type: 'changed', by: 'redo' });
+    });
+
+    it('undoes one command at a time, whole lines included', () => {
+      const { state } = edit(['a', 'b', 'c'], ['d', 'd', 'x', 'u', 'u']);
+
+      expect(state.lines).toEqual(['a', 'b', 'c']);
+    });
+
+    it('a new change drops what could have been redone', () => {
+      const { state } = edit(['abc'], ['x', 'u', 'l', 'x', 'Ctrl-r']);
+
+      expect(state.lines).toEqual(['ac']);
+    });
+
+    it('bumps when there is nothing to undo or redo', () => {
+      expect(edit(['abc'], ['u']).events).toEqual([
+        { type: 'bumped', at: { row: 0, col: 0 } },
+      ]);
+      expect(edit(['abc'], ['Ctrl-r']).events).toEqual([
+        { type: 'bumped', at: { row: 0, col: 0 } },
+      ]);
+    });
+
+    it('brings back the blocked cells with the lines', () => {
+      const { state } = play(['a', 'b'], ['d', 'd', 'u'], {
+        blocked: [{ row: 1, col: 0 }],
+      });
+
+      expect([...state.blocked]).toEqual(['1,0']);
+    });
+  });
+
+  describe('dot', () => {
+    it('repeats the last change, count and motion included', () => {
+      expect(edit(['abcdef'], ['2', 'x', '.']).state.lines).toEqual(['ef']);
+      expect(edit(['a b c d'], ['d', 'w', '.']).state.lines).toEqual(['c d']);
+    });
+
+    it('repeats an operator with a find, from where the cursor now is', () => {
+      const { state } = edit(['a1, b2, c3,'], ['d', 't', ',', 'f', 'b', '.']);
+
+      expect(state.lines).toEqual([', , c3,']);
+    });
+
+    it('is invalid before anything was changed', () => {
+      expect(edit(['abc'], ['.']).events).toEqual([
+        { type: 'invalid', key: '.' },
+      ]);
+    });
+
+    it('is not a change of its own, so u undoes the repeated change only', () => {
+      const { state } = edit(['abc'], ['x', '.', 'u']);
+
+      expect(state.lines).toEqual(['bc']);
+    });
+  });
+});
