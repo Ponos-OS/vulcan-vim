@@ -239,7 +239,7 @@
     }
 
     &.mini {
-      --size: min(24rem, 42vh);
+      --size: min(32rem, 54vh);
       position: fixed;
       inset-inline-start: max(4rem, 8vw);
       inset-block-end: max(4rem, 10vh);
