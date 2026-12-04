@@ -289,7 +289,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--color);
+    background: transparent;
     translate: -50% -50%;
     transform: rotateZ(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1))
       scale(var(--grow));
@@ -308,6 +308,141 @@
       inset-inline-start: 50%;
       inset-block-start: 50%;
       box-shadow: 0 0 2rem color-mix(in srgb, var(--color) 55%, transparent);
+    }
+
+    & .sphere {
+      --shade: radial-gradient(
+        circle at 32% 30%,
+        transparent 30%,
+        rgb(0 0 0 / 60%) 100%
+      );
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: var(--shade), var(--color);
+    }
+
+    &[data-body='sun'] .sphere {
+      --shade: radial-gradient(
+        circle at 40% 38%,
+        transparent 55%,
+        rgb(180 40 0 / 45%) 100%
+      );
+      background:
+        var(--shade),
+        radial-gradient(circle at 30% 60%, #ffb02e 0 8%, transparent 9%),
+        radial-gradient(circle at 68% 35%, #ffc94d 0 10%, transparent 11%),
+        radial-gradient(circle at 55% 75%, #ff9a1f 0 7%, transparent 8%),
+        radial-gradient(circle, #fff6c2 0%, #ffd54a 45%, #f59e0b 78%, #e8590c);
+    }
+
+    &[data-body='mercury'] .sphere {
+      background:
+        var(--shade),
+        radial-gradient(circle at 30% 35%, #6f6a64 0 9%, transparent 10%),
+        radial-gradient(circle at 62% 62%, #77716a 0 12%, transparent 13%),
+        radial-gradient(circle at 70% 25%, #8a847c 0 6%, transparent 7%),
+        radial-gradient(circle at 40% 78%, #7d776f 0 7%, transparent 8%),
+        #b0a99f;
+    }
+
+    &[data-body='venus'] .sphere {
+      background:
+        var(--shade),
+        repeating-linear-gradient(
+          168deg,
+          #f3dcaa 0 14%,
+          #dfb675 14% 28%,
+          #efd29a 28% 40%
+        );
+    }
+
+    &[data-body='earth'] .sphere {
+      background:
+        var(--shade),
+        radial-gradient(ellipse 30% 14% at 62% 22%, #f4f7fb 0 90%, transparent),
+        radial-gradient(ellipse 36% 12% at 28% 72%, #f4f7fb 0 90%, transparent),
+        radial-gradient(ellipse 24% 30% at 30% 38%, #4f9a58 0 90%, transparent),
+        radial-gradient(ellipse 20% 26% at 66% 58%, #5da163 0 90%, transparent),
+        #2f6fc4;
+    }
+
+    &[data-body='mars'] .sphere {
+      background:
+        var(--shade),
+        radial-gradient(ellipse 50% 14% at 50% 4%, #f5ece4 0 90%, transparent),
+        radial-gradient(ellipse 28% 18% at 40% 55%, #8a3a22 0 90%, transparent),
+        radial-gradient(ellipse 18% 12% at 68% 40%, #9c4a2c 0 90%, transparent),
+        #d1603d;
+    }
+
+    &[data-body='jupiter'] .sphere {
+      background:
+        var(--shade),
+        radial-gradient(ellipse 16% 9% at 62% 66%, #b5452b 0 90%, transparent),
+        repeating-linear-gradient(
+          180deg,
+          #e6cfae 0 9%,
+          #b98258 9% 17%,
+          #f1e2c8 17% 25%,
+          #c99468 25% 31%
+        );
+    }
+
+    &[data-body='saturn'] .sphere {
+      background:
+        var(--shade),
+        repeating-linear-gradient(
+          180deg,
+          #ead9a4 0 11%,
+          #cdb577 11% 19%,
+          #f2e6bd 19% 30%
+        );
+    }
+
+    &[data-body='saturn']::before,
+    &[data-body='saturn']::after {
+      --ring: radial-gradient(
+        ellipse closest-side,
+        transparent 60%,
+        #b8a577 61% 72%,
+        transparent 73% 76%,
+        #d9c796 77% 96%,
+        transparent 97%
+      );
+      content: '';
+      position: absolute;
+      inset-inline: -75%;
+      inset-block: 15%;
+      background: var(--ring);
+      rotate: -16deg;
+      pointer-events: none;
+    }
+
+    &[data-body='saturn']::before {
+      z-index: -1;
+    }
+
+    &[data-body='saturn']::after {
+      z-index: 1;
+      clip-path: inset(50% 0 0 0);
+    }
+
+    &[data-body='uranus'] .sphere {
+      background:
+        var(--shade), linear-gradient(180deg, #a9eaf0, #7fd0da 50%, #6fc3d0);
+    }
+
+    &[data-body='neptune'] .sphere {
+      background:
+        var(--shade),
+        radial-gradient(ellipse 22% 12% at 40% 40%, #1f3fa8 0 90%, transparent),
+        repeating-linear-gradient(
+          180deg,
+          #4d6fe0 0 14%,
+          #5f82ee 14% 24%,
+          #4263d1 24% 38%
+        );
     }
 
     &:not(:disabled):hover,

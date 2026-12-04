@@ -44,6 +44,25 @@ describe('galaxy', () => {
     ]);
   });
 
+  it('gives every body a sphere to paint and a name to style by', () => {
+    const { galaxy } = setup();
+
+    const buttons = [...galaxy.element.querySelectorAll('button')];
+
+    expect(buttons.every((b) => b.querySelector('.sphere'))).toBe(true);
+    expect(buttons.map((b) => (b as HTMLElement).dataset.body)).toEqual([
+      'sun',
+      'mercury',
+      'venus',
+      'earth',
+      'mars',
+      'jupiter',
+      'saturn',
+      'uranus',
+      'neptune',
+    ]);
+  });
+
   it('applies the variant as a class', () => {
     expect(setup('mini').galaxy.element.classList.contains('mini')).toBe(true);
   });

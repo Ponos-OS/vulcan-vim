@@ -709,6 +709,7 @@ The first level used to hand over `l` alone, on a board where the NPC could not 
 ### Solar system world picker
 
 - There is no Map button. Worlds are picked on a solar system (the Sun and the eight planets) fixed at the bottom left of the window, left of the stage, and big enough to spot. Clicking an open world moves the player to it: the saved level if it is in that world, else its first level not cleared yet, else its first level. A world is open when its first level is unlocked, so a world that is not authored yet is always locked.
+- Each body is painted in CSS only (gradients for bands, craters, continents and the Sun's surface, plus a ring for Saturn that passes behind and in front of it), so no image is loaded.
 - Planets orbit at different speeds, pause while one is hovered and grow a little on hover. Reduced motion stops the orbits.
 - Tab still opens the level list (stars, times, replaying a cleared level); it no longer holds the name or Save.
 - The player name is an input in the HUD. Editing it only changes the name in memory; the Save button writes the name and the game state together (autosave on level changes writes them as well).

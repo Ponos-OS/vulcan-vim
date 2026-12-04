@@ -49,11 +49,14 @@ function createBody(
   body.className = 'body';
   body.style.setProperty('--color', style.color);
   body.style.setProperty('--r', String(style.radius));
+  body.dataset.body = style.name.toLowerCase();
   body.setAttribute('aria-label', style.name);
+  const sphere = document.createElement('span');
+  sphere.className = 'sphere';
   const label = document.createElement('span');
   label.className = 'name';
   label.textContent = style.name;
-  body.append(label);
+  body.append(sphere, label);
   body.addEventListener('click', () => {
     body.blur();
     handlers.onWorld(number);
