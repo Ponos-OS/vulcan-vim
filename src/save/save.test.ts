@@ -9,6 +9,7 @@ import {
   parseSave,
   recordClear,
   rename,
+  resumeLevel,
   sanitizeName,
   setCurrent,
 } from './save.ts';
@@ -153,5 +154,32 @@ describe('parseSave', () => {
     const result = parseSave(raw);
 
     expect(result.ok && result.value.name).toBe(DEFAULT_NAME);
+  });
+});
+
+describe('resumeLevel', () => {
+  const ids = ['1.1', '1.2', '2.1', '2.2', '3.1'];
+  const at = (current: string, ...cleared: string[]) => ({
+    ...newSave(),
+    current,
+    levels: Object.fromEntries(
+      cleared.map((id) => [id, { stars: 1 as const, best: 3 }]),
+    ),
+  });
+
+  it('resumes the saved level when it belongs to the world', () => {
+    expect(resumeLevel(ids, at('2.2', '1.1', '1.2', '2.1'), 2)).toBe('2.2');
+  });
+
+  it('goes to the first level not cleared yet in another world', () => {
+    expect(resumeLevel(ids, at('2.1', '1.1'), 1)).toBe('1.2');
+  });
+
+  it('goes to the first level of a fully cleared world', () => {
+    expect(resumeLevel(ids, at('2.1', '1.1', '1.2'), 1)).toBe('1.1');
+  });
+
+  it('is undefined for a world without levels', () => {
+    expect(resumeLevel(ids, newSave(), 7)).toBeUndefined();
   });
 });

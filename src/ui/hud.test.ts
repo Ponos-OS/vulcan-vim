@@ -18,19 +18,21 @@ const view: HudView = {
 
 describe('hud', () => {
   it('shows the level, counter, last key and player', () => {
-    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
 
     hud.update(view);
 
     const text = hud.element.textContent;
     expect(text).toContain('1.2 Down the Page');
     expect(text).toContain('7 / 8');
-    expect(text).toContain('Ada');
+    expect((hud.element.querySelector('input') as HTMLInputElement).value).toBe(
+      'Ada',
+    );
     expect(hud.element.querySelector('kbd')?.textContent).toBe('j');
   });
 
   it('hides the keycap before any key and marks a locked key', () => {
-    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
     const keycap = hud.element.querySelector('kbd') as HTMLElement;
 
     hud.update({ ...view, lastKey: undefined });
@@ -45,7 +47,7 @@ describe('hud', () => {
   });
 
   it('shows progress only when there is some', () => {
-    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
     const progress = hud.element.querySelector('.hud-progress') as HTMLElement;
 
     hud.update(view);
@@ -57,7 +59,7 @@ describe('hud', () => {
   });
 
   it('shows the time only when there is one', () => {
-    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
     const time = hud.element.querySelector('.hud-time') as HTMLElement;
 
     hud.update(view);
@@ -69,7 +71,7 @@ describe('hud', () => {
   });
 
   it('shows a notice', () => {
-    const hud = createHud({ onMap: vi.fn(), onSave: vi.fn() });
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
 
     hud.update({ ...view, notice: 'Saved' });
 
@@ -78,19 +80,78 @@ describe('hud', () => {
     );
   });
 
-  it('calls the handlers and drops focus after a click', () => {
-    const onMap = vi.fn();
+  it('calls save and drops focus after a click', () => {
     const onSave = vi.fn();
-    const hud = createHud({ onMap, onSave });
+    const hud = createHud({ onRename: vi.fn(), onSave });
     document.body.append(hud.element);
-    const [map, save] = [...hud.element.querySelectorAll('button')];
+    const save = hud.element.querySelector('button') as HTMLButtonElement;
 
-    map?.focus();
-    map?.click();
-    save?.click();
+    save.focus();
+    save.click();
 
-    expect(onMap).toHaveBeenCalledOnce();
     expect(onSave).toHaveBeenCalledOnce();
-    expect(document.activeElement).not.toBe(map);
+    expect(document.activeElement).not.toBe(save);
+  });
+
+  it('has no map button', () => {
+    const hud = createHud({ onRename: vi.fn(), onSave: vi.fn() });
+
+    expect(
+      [...hud.element.querySelectorAll('button')].map((b) => b.textContent),
+    ).toEqual(['Save']);
+  });
+
+  describe('player name', () => {
+    function setup() {
+      const onRename = vi.fn();
+      const hud = createHud({ onRename, onSave: vi.fn() });
+      document.body.replaceChildren(hud.element);
+      hud.update(view);
+      const input = hud.element.querySelector('input') as HTMLInputElement;
+      return { hud, onRename, input };
+    }
+
+    it('limits the length', () => {
+      expect(setup().input.maxLength).toBe(24);
+    });
+
+    it('reports an edited name', () => {
+      const { input, onRename } = setup();
+
+      input.value = 'Bo';
+      input.dispatchEvent(new Event('change'));
+
+      expect(onRename).toHaveBeenCalledWith('Bo');
+    });
+
+    it('leaves what the player is typing alone while focused', () => {
+      const { hud, input } = setup();
+      input.focus();
+      input.value = 'Bo';
+
+      hud.update(view);
+
+      expect(input.value).toBe('Bo');
+    });
+
+    it('shows the saved name again once unfocused', () => {
+      const { hud, input } = setup();
+      input.focus();
+      input.value = '   ';
+      input.blur();
+
+      hud.update({ ...view, playerName: 'hjkl Enjoyer' });
+
+      expect(input.value).toBe('hjkl Enjoyer');
+    });
+
+    it('drops focus on Enter and Escape', () => {
+      const { input } = setup();
+      for (const key of ['Enter', 'Escape']) {
+        input.focus();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key }));
+        expect(document.activeElement).not.toBe(input);
+      }
+    });
   });
 });

@@ -30,8 +30,24 @@ body {
 
 canvas {
   display: block;
-  border-radius: 12px;
   image-rendering: pixelated;
+  --fade: 6%;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent
+    ),
+    linear-gradient(
+      to bottom,
+      transparent,
+      #000 var(--fade),
+      #000 calc(100% - var(--fade)),
+      transparent
+    );
+  mask-composite: intersect;
 }
 
 .message {
@@ -71,7 +87,7 @@ canvas {
 }
 
 .hud-name {
-  color: var(--text);
+  width: 10rem;
 }
 
 .hud-progress {
@@ -139,8 +155,11 @@ input:focus-visible {
   inset: 0;
   display: grid;
   place-items: center;
-  border-radius: 12px;
-  background: rgb(13 20 19 / 80%);
+  background: radial-gradient(
+    ellipse at center,
+    rgb(13 20 19 / 92%) 45%,
+    rgb(13 20 19 / 0%) 100%
+  );
   line-height: 1.4;
 }
 
@@ -151,37 +170,141 @@ input:focus-visible {
 
 .menu-panel {
   box-sizing: border-box;
-  max-height: 92%;
-  overflow-y: auto;
-  min-width: 22rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  max-width: 100%;
   padding: 1.25rem 1.5rem;
-  border: 1px solid var(--wall);
-  border-radius: 8px;
-  background: var(--surface);
 }
 
-.menu-panel h2 {
-  margin: 0 0 0.75rem;
-  color: var(--forest);
+.galaxy {
+  --size: 24rem;
+  --tilt: 58deg;
+  --yaw: -18deg;
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: calc(var(--size) * 0.62);
+  line-height: 1;
+  perspective: 90rem;
 }
 
-.menu-levels {
-  margin: 0 0 1rem;
+.menu-panel .galaxy {
+  --size: min(20rem, 60vh);
+}
+
+.galaxy .plane {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  translate: 0 -50%;
+  transform: rotateX(var(--tilt)) rotateZ(var(--yaw));
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+
+.galaxy.mini {
+  --size: min(24rem, 42vh);
+  position: fixed;
+  left: max(4rem, 8vw);
+  bottom: max(4rem, 10vh);
+}
+
+.orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  width: calc(var(--size) * var(--d));
+  height: calc(var(--size) * var(--d));
+  translate: -50% -50%;
+  border: 1px dashed rgb(232 240 232 / 12%);
+  border-radius: 50%;
+  pointer-events: none;
+  transform-style: preserve-3d;
+  animation: spin var(--period) linear infinite;
+  animation-delay: calc(var(--period) * var(--phase) * -1);
+}
+
+.body {
+  position: absolute;
+  width: calc(var(--size) * var(--r));
+  height: calc(var(--size) * var(--r));
   padding: 0;
-  list-style: none;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color);
+  translate: -50% -50%;
+  --grow: 1;
+  transform: rotateZ(calc(var(--yaw) * -1)) rotateX(calc(var(--tilt) * -1))
+    scale(var(--grow));
+  pointer-events: auto;
+  transition: transform 150ms ease-out;
+  cursor: pointer;
 }
 
-.menu-levels button {
-  width: 100%;
-  margin-bottom: 0.25rem;
-  text-align: left;
+.orbit .body {
+  left: 50%;
+  top: 0;
+  animation: spin var(--period) linear infinite reverse;
+  animation-delay: calc(var(--period) * var(--phase) * -1);
 }
 
-.menu-levels button.current {
-  border-color: var(--cursor);
+.body.sun {
+  left: 50%;
+  top: 50%;
+  box-shadow: 0 0 2rem rgb(255 213 74 / 55%);
 }
 
-.menu-panel label {
-  display: block;
-  margin-bottom: 0.75rem;
+.body:not(:disabled):hover,
+.body:focus-visible {
+  --grow: 1.4;
+}
+
+.body:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.body.current {
+  box-shadow: 0 0 0 2px var(--cursor);
+}
+
+.galaxy:has(.body:hover) .orbit,
+.galaxy:has(.body:hover) .body {
+  animation-play-state: paused;
+}
+
+.body .name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0.25rem;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--text);
+  pointer-events: none;
+}
+
+.galaxy.mini .name {
+  display: none;
+}
+
+.galaxy[hidden] {
+  display: none;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit,
+  .orbit .body {
+    animation: none;
+  }
 }

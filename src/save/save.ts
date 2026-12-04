@@ -1,3 +1,4 @@
+import { parseLevelId } from '../core/level/level-id.ts';
 import { attempt, err, ok, type Result } from '../core/result.ts';
 
 export const DEFAULT_NAME = 'hjkl Enjoyer';
@@ -83,6 +84,24 @@ export function isUnlocked(
     return true;
   }
   return (orderedIds[index - 1] as string) in save.levels;
+}
+
+export function resumeLevel(
+  orderedIds: readonly string[],
+  save: SaveData,
+  world: number,
+): string | undefined {
+  const inWorld = orderedIds.filter((id) => parseLevelId(id)?.world === world);
+  if (
+    inWorld.includes(save.current) &&
+    isUnlocked(orderedIds, save, save.current)
+  ) {
+    return save.current;
+  }
+  const next = inWorld.find(
+    (id) => !(id in save.levels) && isUnlocked(orderedIds, save, id),
+  );
+  return next ?? inWorld[0];
 }
 
 export function parseSave(raw: string | null): Result<SaveData> {

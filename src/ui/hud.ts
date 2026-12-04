@@ -1,3 +1,4 @@
+import { MAX_NAME_LENGTH } from '../save/save.ts';
 import { counterText, keycapLabel } from './format.ts';
 
 export interface HudView {
@@ -14,7 +15,7 @@ export interface HudView {
 }
 
 export interface HudHandlers {
-  onMap(): void;
+  onRename(name: string): void;
   onSave(): void;
 }
 
@@ -51,7 +52,17 @@ export function createHud(handlers: HudHandlers): Hud {
   const time = span('hud-time');
   const keycap = document.createElement('kbd');
   keycap.className = 'hud-key';
-  const name = span('hud-name');
+  const name = document.createElement('input');
+  name.className = 'hud-name';
+  name.type = 'text';
+  name.maxLength = MAX_NAME_LENGTH;
+  name.setAttribute('aria-label', 'Player name');
+  name.addEventListener('change', () => handlers.onRename(name.value));
+  name.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === 'Escape') {
+      name.blur();
+    }
+  });
   const notice = span('hud-notice');
   notice.setAttribute('role', 'status');
 
@@ -64,7 +75,6 @@ export function createHud(handlers: HudHandlers): Hud {
     keycap,
     notice,
     name,
-    button('Map', handlers.onMap),
     button('Save', handlers.onSave),
   );
 
@@ -80,7 +90,9 @@ export function createHud(handlers: HudHandlers): Hud {
       keycap.textContent = keycapLabel(view.lastKey);
       keycap.hidden = view.lastKey === undefined;
       keycap.classList.toggle('locked', view.lastKeyLocked);
-      name.textContent = view.playerName;
+      if (document.activeElement !== name) {
+        name.value = view.playerName;
+      }
       notice.textContent = view.notice;
     },
   };

@@ -21,6 +21,16 @@ describe('save store', () => {
     expect(createSaveStore(memory()).load()).toEqual(newSave());
   });
 
+  it('knows whether a save was ever written', () => {
+    const storage = memory();
+    const store = createSaveStore(storage);
+
+    expect(store.exists()).toBe(false);
+    store.write(newSave());
+    expect(store.exists()).toBe(true);
+    expect(createSaveStore(undefined).exists()).toBe(false);
+  });
+
   it('writes and loads again', () => {
     const storage = memory();
     const store = createSaveStore(storage);

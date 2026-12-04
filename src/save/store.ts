@@ -9,12 +9,17 @@ export interface StorageLike {
 }
 
 export interface SaveStore {
+  exists(): boolean;
   load(): SaveData;
   write(save: SaveData): Result<void>;
 }
 
 export function createSaveStore(storage: StorageLike | undefined): SaveStore {
   return {
+    exists() {
+      const raw = attempt(() => storage?.getItem(STORAGE_KEY) ?? null);
+      return raw.ok && raw.value !== null;
+    },
     load() {
       const raw = attempt(() => storage?.getItem(STORAGE_KEY) ?? null);
       if (!raw.ok) {

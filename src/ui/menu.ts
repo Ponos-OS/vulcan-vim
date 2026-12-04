@@ -1,4 +1,5 @@
 import { formatTime, starsText } from './format.ts';
+import { createGalaxy, type GalaxyBody } from './galaxy.ts';
 
 export interface MenuLevel {
   readonly id: string;
@@ -15,20 +16,21 @@ export interface MenuWorld {
 }
 
 export interface MenuModel {
+  readonly galaxy: readonly GalaxyBody[];
+  readonly intro?: boolean;
   readonly worlds: readonly MenuWorld[];
-  readonly playerName: string;
 }
 
 export interface MenuHandlers {
   onSelect(levelId: string): void;
-  onRename(name: string): void;
-  onSave(): void;
+  onWorld(world: number): void;
   onClose(): void;
 }
 
 export interface Menu {
   readonly element: HTMLElement;
   readonly isOpen: boolean;
+  readonly isIntro: boolean;
   open(model: MenuModel): void;
   close(): void;
 }
@@ -51,6 +53,8 @@ export function createMenu(handlers: MenuHandlers): Menu {
   const element = document.createElement('div');
   element.className = 'menu';
   element.hidden = true;
+  let intro = false;
+  const galaxy = createGalaxy({ onWorld: handlers.onWorld }, 'full');
 
   function focusables(): HTMLElement[] {
     return [
@@ -59,7 +63,7 @@ export function createMenu(handlers: MenuHandlers): Menu {
   }
 
   element.addEventListener('click', (event) => {
-    if (event.target === element) {
+    if (event.target === element && !intro) {
       handlers.onClose();
     }
   });
@@ -81,6 +85,21 @@ export function createMenu(handlers: MenuHandlers): Menu {
     panel.className = 'menu-panel';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', 'Menu');
+    galaxy.update(model.galaxy);
+
+    if (model.intro) {
+      const welcome = document.createElement('div');
+      welcome.className = 'menu-info';
+      const title = document.createElement('h2');
+      title.textContent = 'Vulcan Vim';
+      const hint = document.createElement('p');
+      hint.textContent =
+        'The Glitch is eating the Buffer. Start at the Sun and work your way out.';
+      welcome.append(title, hint);
+      panel.append(galaxy.element, welcome);
+      element.replaceChildren(panel);
+      return;
+    }
 
     const sections = model.worlds.map((world) => {
       const section = document.createElement('section');
@@ -107,26 +126,10 @@ export function createMenu(handlers: MenuHandlers): Menu {
       return section;
     });
 
-    const label = document.createElement('label');
-    label.textContent = 'Player name ';
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.maxLength = 24;
-    input.value = model.playerName;
-    input.addEventListener('change', () => handlers.onRename(input.value));
-    input.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        input.blur();
-      }
-    });
-    label.append(input);
-
-    const save = document.createElement('button');
-    save.type = 'button';
-    save.textContent = 'Save';
-    save.addEventListener('click', () => handlers.onSave());
-
-    panel.append(...sections, label, save);
+    const info = document.createElement('div');
+    info.className = 'menu-info';
+    info.append(...sections);
+    panel.append(info);
     element.replaceChildren(panel);
   }
 
@@ -135,15 +138,21 @@ export function createMenu(handlers: MenuHandlers): Menu {
     get isOpen() {
       return !element.hidden;
     },
+    get isIntro() {
+      return intro;
+    },
     open(model) {
+      intro = model.intro === true;
       render(model);
       element.hidden = false;
       const first =
-        element.querySelector<HTMLElement>('button.current:not(:disabled)') ??
-        focusables()[0];
+        element.querySelector<HTMLElement>(
+          '.menu-levels button.current:not(:disabled)',
+        ) ?? focusables()[0];
       first?.focus();
     },
     close() {
+      intro = false;
       element.hidden = true;
       (document.activeElement as HTMLElement | null)?.blur();
     },

@@ -3,8 +3,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createMenu, nextFocusIndex, type MenuModel } from './menu.ts';
 
+const galaxy = [
+  { number: 1, name: 'Sun', open: true, current: false },
+  { number: 2, name: 'Mercury', open: true, current: true },
+  { number: 3, name: 'Venus', open: false, current: false },
+];
+
 const model: MenuModel = {
-  playerName: 'Ada',
+  galaxy,
   worlds: [
     {
       name: 'Sun',
@@ -33,8 +39,7 @@ const model: MenuModel = {
 function setup() {
   const handlers = {
     onSelect: vi.fn(),
-    onRename: vi.fn(),
-    onSave: vi.fn(),
+    onWorld: vi.fn(),
     onClose: vi.fn(),
   };
   const menu = createMenu(handlers);
@@ -112,7 +117,7 @@ describe('menu', () => {
     expect(handlers.onSelect).toHaveBeenCalledWith('1.1');
   });
 
-  it('moves focus with the arrow keys through levels, name and save', () => {
+  it('moves focus with the arrow keys through the levels', () => {
     const { menu } = setup();
     menu.open(model);
     const press = (key: string) =>
@@ -128,24 +133,15 @@ describe('menu', () => {
     expect(document.activeElement?.textContent).toContain('2.1');
 
     press('ArrowDown');
-    expect(document.activeElement?.tagName).toBe('INPUT');
-
-    press('ArrowDown');
-    expect(document.activeElement?.textContent).toBe('Save');
+    expect(document.activeElement?.textContent).toContain('2.1');
   });
 
-  it('reports a renamed player and a save', () => {
-    const { menu, handlers } = setup();
+  it('has no galaxy, name or save outside the intro', () => {
+    const { menu } = setup();
     menu.open(model);
-    const input = menu.element.querySelector('input') as HTMLInputElement;
 
-    input.value = 'Bo';
-    input.dispatchEvent(new Event('change'));
-    (menu.element.querySelector('.menu-panel > button') as HTMLElement).click();
-
-    expect(input.maxLength).toBe(24);
-    expect(handlers.onRename).toHaveBeenCalledWith('Bo');
-    expect(handlers.onSave).toHaveBeenCalledOnce();
+    expect(menu.element.querySelector('.galaxy')).toBeNull();
+    expect(menu.element.querySelector('input')).toBeNull();
   });
 
   it('closes when the backdrop is clicked, not the panel', () => {
@@ -157,5 +153,61 @@ describe('menu', () => {
 
     menu.element.click();
     expect(handlers.onClose).toHaveBeenCalledOnce();
+  });
+
+  describe('intro', () => {
+    const intro: MenuModel = {
+      ...model,
+      galaxy: [
+        { number: 1, name: 'Sun', open: true, current: false },
+        { number: 2, name: 'Mercury', open: false, current: false },
+      ],
+      intro: true,
+    };
+
+    it('picks a world from the galaxy', () => {
+      const { menu, handlers } = setup();
+      menu.open({
+        ...intro,
+        galaxy: [{ number: 1, name: 'Sun', open: true, current: false }],
+      });
+
+      menu.element
+        .querySelector<HTMLButtonElement>('button[aria-label="Sun"]')
+        ?.click();
+
+      expect(handlers.onWorld).toHaveBeenCalledWith(1);
+    });
+
+    it('shows only the galaxy and a welcome, no levels', () => {
+      const { menu } = setup();
+      menu.open(intro);
+
+      expect(menu.isIntro).toBe(true);
+      expect(menu.element.querySelector('.galaxy')).not.toBeNull();
+      expect(menu.element.querySelector('.menu-levels')).toBeNull();
+      expect(
+        menu.element.querySelector<HTMLButtonElement>(
+          'button[aria-label="Mercury"]',
+        )?.disabled,
+      ).toBe(true);
+    });
+
+    it('does not close on a backdrop click', () => {
+      const { menu, handlers } = setup();
+      menu.open(intro);
+
+      menu.element.click();
+
+      expect(handlers.onClose).not.toHaveBeenCalled();
+    });
+
+    it('is no longer an intro once closed', () => {
+      const { menu } = setup();
+      menu.open(intro);
+      menu.close();
+
+      expect(menu.isIntro).toBe(false);
+    });
   });
 });

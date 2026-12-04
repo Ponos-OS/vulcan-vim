@@ -438,7 +438,7 @@ The HUD, the NPC dialogue box, the level select menu, the player name and saving
 
 #### HUD
 
-- A slim DOM bar above the stage: the level id and name, the keystroke count against par (`7 / 8`), the last pressed key in a keycap, the player name, and the Map and Save buttons.
+- A slim DOM bar above the stage: the level id and name, the keystroke count against par (`7 / 8`), the last pressed key in a keycap, the player name as an input, and the Save button.
 - The keycap is shown in every world for now. A key the level has not unlocked turns the keycap red until the next key, which is the feedback the renderer piece left out.
 - The bar is plain DOM fed by the game's view. It never touches the canvas.
 
@@ -450,7 +450,7 @@ The HUD, the NPC dialogue box, the level select menu, the player name and saving
 
 #### Menu
 
-- Tab opens and closes a DOM overlay over the stage, and Esc closes it. The HUD Map button opens it too. While it is open the game ignores keys.
+- Tab opens and closes a DOM overlay over the stage, and Esc closes it. While it is open the game ignores keys.
 - It lists the levels of the world with id, name, stars and a lock, the player name field and the Save button. The arrow keys move focus down and up through the levels, then the name field, then Save. Enter on a level starts it. A locked level cannot be started.
 - Only World 1 exists, so only one world is listed. The list is built from the world's level list, so more worlds need no layout change.
 - The player name is trimmed, limited to 24 characters, and an empty name becomes `hjkl Enjoyer`.
@@ -705,3 +705,12 @@ The first level used to hand over `l` alone, on a board where the NPC could not 
 - NPC lines may contain `{playerName}`, replaced with the saved player name when the dialogue is shown. 1.1 greets the player with it.
 - Key pad: on a level that introduces any of `h` `j` `k` `l`, the renderer draws each introduced key as a keycap on the floor next to the start cell (`k` above, `j` below, `h` left, `l` right), in the static layer. It is derived from `introduces`, so no extra level field. Cells outside the board are skipped.
 - Level ids of World 1 after the merge: Stepping Stones is 1.2, The Lantern Maze 1.3, Narrow Paths 1.4, Blink Run 1.5 and The First Glitch 1.6. Ids 1.2 to 1.6 now name different levels than before, and there is no save migration, so a save made earlier shows its stars on the wrong levels. Clearing the local save fixes it.
+
+### Solar system world picker
+
+- There is no Map button. Worlds are picked on a solar system (the Sun and the eight planets) fixed at the bottom left of the window, left of the stage, and big enough to spot. Clicking an open world moves the player to it: the saved level if it is in that world, else its first level not cleared yet, else its first level. A world is open when its first level is unlocked, so a world that is not authored yet is always locked.
+- Planets orbit at different speeds, pause while one is hovered and grow a little on hover. Reduced motion stops the orbits.
+- Tab still opens the level list (stars, times, replaying a cleared level); it no longer holds the name or Save.
+- The player name is an input in the HUD. Editing it only changes the name in memory; the Save button writes the name and the game state together (autosave on level changes writes them as well).
+- First visit: with no stored save, a welcome overlay with a large solar system opens and cannot be closed, and only the Sun is open. Nothing is written to storage until the Sun is picked, so a reload before that shows the welcome again. Returning players resume at their saved level.
+- The world backdrop and the overlays fade to transparent at their edges instead of ending in a rounded box.
