@@ -14,7 +14,6 @@ import {
   isUnlocked,
   recordClear,
   rename,
-  resumeLevel,
   setCurrent,
   type SaveData,
 } from './save/save.ts';
@@ -26,6 +25,7 @@ import { routeKey, shouldPreventDefault, toKey } from './ui/input.ts';
 import { detectInputCapabilities, needsKeyboard } from './ui/keyboard.ts';
 import { BODY_NAMES, createGalaxy, type GalaxyBody } from './ui/galaxy.ts';
 import { createMenu } from './ui/menu.ts';
+import { createMoons } from './ui/moons.ts';
 import { createWelcome } from './ui/welcome.ts';
 
 const STAGE_MAX = { width: 1280, height: 720 } as const;
@@ -84,11 +84,27 @@ export async function startApp(root: HTMLElement): Promise<void> {
     },
     onClose: () => closeMenu(),
   });
+  const moons = createMoons({
+    onSelect: (levelId) => {
+      if (!isUnlocked(levelIds, save, levelId)) {
+        return;
+      }
+      closeMenu();
+      game?.goTo(levelId);
+    },
+    onClose: () => closeMenu(),
+  });
   const miniGalaxy = createGalaxy(
-    { onWorld: (world) => enterWorld(world) },
+    { onWorld: (world) => openWorld(world) },
     'mini',
   );
-  stage.append(canvas, welcome.element, dialogue.element, menu.element);
+  stage.append(
+    canvas,
+    welcome.element,
+    dialogue.element,
+    menu.element,
+    moons.element,
+  );
   root.replaceChildren(hud.element, stage, miniGalaxy.element);
   const rendering = createRenderer({ canvas, palette: palette.value });
   if (!rendering.ok) {
@@ -178,7 +194,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
     });
     dialogue.show(view.dialogue, save.name);
     miniGalaxy.update(galaxyModel());
-    miniGalaxy.element.hidden = menu.isOpen;
+    miniGalaxy.element.hidden = menu.isOpen || moons.isOpen;
     syncStopwatch(view);
   }
 
@@ -197,16 +213,31 @@ export async function startApp(root: HTMLElement): Promise<void> {
     });
   }
 
-  function enterWorld(world: number): void {
-    const target = resumeLevel(levelIds, save, world);
-    if (target === undefined || !isUnlocked(levelIds, save, target)) {
+  function openWorld(world: number): void {
+    const file = loadedWorlds.find((entry) => entry.worldNumber === world);
+    if (!file || !isUnlocked(levelIds, save, file.levels[0]?.id ?? '')) {
       return;
     }
-    closeMenu();
-    if (target !== game?.view.levelId) {
-      game?.goTo(target);
-    }
-    refresh();
+    const current = game?.view.levelId;
+    const next = file.levels.find(
+      (level) =>
+        !(level.id in save.levels) && isUnlocked(levelIds, save, level.id),
+    );
+    miniGalaxy.element.hidden = true;
+    moons.open({
+      body: (BODY_NAMES[world - 1] ?? '').toLowerCase(),
+      name: file.name,
+      levels: file.levels.map((level) => ({
+        id: level.id,
+        name: level.name,
+        stars: save.levels[level.id]?.stars ?? 0,
+        time: save.levels[level.id]?.time,
+        locked: !isUnlocked(levelIds, save, level.id),
+        current: level.id === current,
+        next: level.id === next?.id,
+        big: level.type === 'boss' || level.type === 'gauntlet',
+      })),
+    });
   }
 
   function openMenu(): void {
@@ -214,6 +245,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
       return;
     }
     miniGalaxy.element.hidden = true;
+    moons.close();
     const current = game.view.levelId;
     menu.open({
       worlds: loadedWorlds.map((file) => ({
@@ -232,6 +264,7 @@ export async function startApp(root: HTMLElement): Promise<void> {
 
   function closeMenu(): void {
     menu.close();
+    moons.close();
     miniGalaxy.element.hidden = false;
     loop.request();
   }
@@ -348,10 +381,10 @@ export async function startApp(root: HTMLElement): Promise<void> {
     if (event.target instanceof HTMLInputElement) {
       return;
     }
-    const route = routeKey(event, menu.isOpen);
+    const route = routeKey(event, menu.isOpen || moons.isOpen);
     if (route === 'toggle-menu' || route === 'close-menu') {
       event.preventDefault();
-      if (route === 'toggle-menu' && !menu.isOpen) {
+      if (route === 'toggle-menu' && !menu.isOpen && !moons.isOpen) {
         openMenu();
       } else {
         closeMenu();

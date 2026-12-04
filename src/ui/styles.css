@@ -251,6 +251,107 @@
 }
 
 @layer galaxy {
+  .moons {
+    --size: min(30rem, 70vh);
+    --tilt: 0deg;
+    --yaw: 0deg;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 1rem;
+    background: radial-gradient(
+      ellipse at center,
+      color-mix(in srgb, var(--void) 92%, transparent) 45%,
+      transparent 100%
+    );
+    line-height: 1.4;
+
+    &[hidden] {
+      display: none;
+    }
+
+    & h2 {
+      margin: 0;
+      color: var(--forest);
+    }
+  }
+
+  .moon-ring {
+    position: relative;
+    inline-size: var(--size);
+    block-size: var(--size);
+    border: 1px dashed color-mix(in srgb, var(--text) 12%, transparent);
+    border-radius: 50%;
+  }
+
+  .body.core {
+    inset-inline-start: 50%;
+    inset-block-start: 50%;
+    --r: 0.3;
+  }
+
+  .moon {
+    --moon: 3.5rem;
+    position: absolute;
+    inset-inline-start: calc(50% + 50% * sin(var(--a)));
+    inset-block-start: calc(50% - 50% * cos(var(--a)));
+    translate: -50% -50%;
+    box-sizing: border-box;
+    display: grid;
+    place-content: center;
+    inline-size: var(--moon);
+    block-size: var(--moon);
+    padding: 0;
+    border: 2px solid var(--wall);
+    border-radius: 50%;
+    background: var(--surface);
+    color: var(--text);
+    line-height: 1;
+    cursor: pointer;
+
+    &.big {
+      --moon: 4.75rem;
+      border-style: double;
+      border-width: 5px;
+    }
+
+    &:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    &:not(:disabled):is(:hover, :focus-visible) {
+      border-color: var(--cursor);
+      background: var(--elevated);
+    }
+
+    &.current {
+      border-color: var(--cursor);
+    }
+
+    &.next {
+      box-shadow: 0 0 1.25rem var(--cursor);
+      animation: pulse 1.6s ease-in-out infinite alternate;
+    }
+
+    & .moon-number {
+      font-size: 1.1rem;
+    }
+
+    & .moon-stars {
+      color: var(--treasure);
+      font-size: 0.55rem;
+    }
+  }
+
+  @keyframes pulse {
+    to {
+      box-shadow: 0 0 0.25rem var(--cursor);
+    }
+  }
+
   .galaxy {
     --size: 24rem;
     --tilt: 58deg;
@@ -507,7 +608,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .orbit,
-    .orbit > .body {
+    .orbit > .body,
+    .moon.next {
       animation: none;
     }
   }
